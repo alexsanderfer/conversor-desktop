@@ -1,0 +1,81 @@
+# --- Projeto Tauri / Rust ---
+conversor-tauri/src-tauri/target/
+conversor-tauri/node_modules/
+conversor-tauri/.idea/
+
+# --- SEGREDO: NUNCA ENVIAR NADA DESTES ---
+_segredo.txt
+_segredo_gerado.py
+issue_license.py
+_privado
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# --- build ---
+build/
+dist/
+*.spec.bak
+
+# --- artefactos antigos ---
+ConversorJumpseller.zip
+
+# --- IDE / SO ---
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+
+# --- dados de teste ---
+*.lic
+# Project exclude paths
+/node_modules/
+/node_modules/@tailwindcss/vite/LICENSE
+/node_modules/@tailwindcss/vite/README.md
+/node_modules/@tauri-apps/api/
+/node_modules/@tauri-apps/cli/
+/node_modules/@tauri-apps/plugin-dialog/dist-js/index.cjs
+/node_modules/@tauri-apps/plugin-dialog/dist-js/index.js
+/node_modules/@tauri-apps/plugin-dialog/LICENSE.spdx
+/node_modules/@tauri-apps/plugin-dialog/README.md
+/node_modules/@tauri-apps/plugin-opener/dist-js/index.cjs
+/node_modules/@tauri-apps/plugin-opener/dist-js/index.js
+/node_modules/@tauri-apps/plugin-opener/LICENSE.spdx
+/node_modules/@tauri-apps/plugin-opener/README.md
+/node_modules/@types/react/LICENSE
+/node_modules/@types/react/README.md
+/node_modules/@types/react/ts5.0/
+/node_modules/@types/react-dom/LICENSE
+/node_modules/@types/react-dom/README.md
+/node_modules/@vitejs/plugin-react/LICENSE
+/node_modules/@vitejs/plugin-react/README.md
+/node_modules/autoprefixer/
+/node_modules/baseline-browser-mapping/LICENSE.txt
+/node_modules/baseline-browser-mapping/README.md
+/node_modules/browserslist/
+/node_modules/csstype/
+/node_modules/escalade/license
+/node_modules/escalade/readme.md
+/node_modules/escalade/sync/index.js
+/node_modules/escalade/sync/index.mjs
+/node_modules/fraction.js/
+/node_modules/nanoid/
+/node_modules/nanoid/non-secure/index.cjs
+/node_modules/nanoid/non-secure/index.js
+/node_modules/picocolors/
+/node_modules/postcss/
+/node_modules/postcss-value-parser/
+/node_modules/react/
+/node_modules/react-compare-slider/
+/node_modules/react-dom/
+/node_modules/source-map-js/
+/node_modules/tailwindcss/LICENSE
+/node_modules/tailwindcss/README.md
+/node_modules/update-browserslist-db/
+/node_modules/vite/LICENSE.md
+/node_modules/vite/README.md
