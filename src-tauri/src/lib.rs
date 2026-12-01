@@ -286,6 +286,34 @@ fn open_path_in_explorer(path: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
+async fn download_and_run_installer(url: String) -> Result<bool, String> {
+    let response = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    let temp_dir = std::env::temp_dir();
+    let installer_path = temp_dir.join("conversor_setup.exe");
+    std::fs::write(&installer_path, bytes).map_err(|e| e.to_string())?;
+
+    let status = std::process::Command::new(&installer_path)
+        .arg("/S")
+        .status()
+        .map_err(|e| e.to_string())?;
+
+    if status.success() {
+        let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        let app_exe = std::path::Path::new(&local_app_data)
+            .join("Conversor Jumpseller")
+            .join("conversor-tauri.exe");
+
+        if app_exe.exists() {
+            std::process::Command::new(&app_exe)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(true)
+}
+
+#[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
@@ -305,6 +333,7 @@ pub fn run() {
             sync_store_skus,
             verify_license,
             open_path_in_explorer,
+            download_and_run_installer,
             greet
         ])
         .run(tauri::generate_context!())

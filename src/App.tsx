@@ -138,7 +138,12 @@ export default function App() {
   const [isLicensed] = useState(true);
 
   const [appVersion, setAppVersion] = useState("v0.6.19");
-  const [latestGithubVersion, setLatestGithubVersion] = useState("v0.6.18");
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState(0);
+  const [updateStatusText, setUpdateStatusText] = useState("");
+  const [pendingUpdateVersion, setPendingUpdateVersion] = useState<string | null>(null);
+  const [updateDownloadUrl, setUpdateDownloadUrl] = useState<string | null>(null);
+  const [availableUpdateVersion, setAvailableUpdateVersion] = useState<string | null>(null);
 
   useEffect(() => {
     async function initVersion() {
@@ -152,20 +157,38 @@ export default function App() {
       }
 
       try {
-        const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest");
+        const res = await fetch(`https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest?_t=${Date.now()}`);
         if (res.ok) {
           const data = await res.json();
           const tag = data.tag_name || data.name;
           if (tag) {
-            setLatestGithubVersion(tag.startsWith("v") ? tag : `v${tag}`);
+            const remoteTag = tag.startsWith("v") ? tag : `v${tag}`;
+
+            // Verificação automática e silenciosa em background
+            if (autoCheckUpdates) {
+              const cleanApp = appVersion.replace(/^v/, "");
+              const cleanRemote = remoteTag.replace(/^v/, "");
+              const partsApp = cleanApp.split(".").map(Number);
+              const partsRemote = cleanRemote.split(".").map(Number);
+
+              let compResult = 0;
+              for (let i = 0; i < Math.max(partsApp.length, partsRemote.length); i++) {
+                const p1 = partsApp[i] || 0;
+                const p2 = partsRemote[i] || 0;
+                if (p1 > p2) { compResult = 1; break; }
+                if (p1 < p2) { compResult = -1; break; }
+              }
+              if (compResult < 0) {
+                const assets = data.assets || [];
+                const setupAsset = assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
+                if (setupAsset) {
+                  setAvailableUpdateVersion(remoteTag);
+                  setUpdateDownloadUrl(setupAsset.browser_download_url);
+                  setPendingUpdateVersion(remoteTag);
+                }
+              }
+            }
             return;
-          }
-        }
-        const resTxt = await fetch("https://raw.githubusercontent.com/alexsanderfer/conversor-desktop/master/docs/version.txt");
-        if (resTxt.ok) {
-          const txt = (await resTxt.text()).trim();
-          if (txt) {
-            setLatestGithubVersion(txt.startsWith("v") ? txt : `v${txt}`);
           }
         }
       } catch (e) {
@@ -177,17 +200,19 @@ export default function App() {
 
   async function handleCheckForUpdatesManual() {
     try {
-      const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest");
-      let remoteTag = latestGithubVersion;
-      if (res.ok) {
-        const data = await res.json();
-        remoteTag = data.tag_name || data.name || latestGithubVersion;
-        remoteTag = remoteTag.startsWith("v") ? remoteTag : `v${remoteTag}`;
-        setLatestGithubVersion(remoteTag);
+      setUpdateStatusText("Verificando atualizações...");
+      const res = await fetch(`https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest?_t=${Date.now()}`);
+      if (!res.ok) {
+        alert("Não foi possível verificar atualizações no momento.");
+        return;
       }
 
+      const data = await res.json();
+      const remoteTag = data.tag_name || data.name || "";
+      const remoteVersion = remoteTag.startsWith("v") ? remoteTag : `v${remoteTag}`;
+
       const cleanApp = appVersion.replace(/^v/, "");
-      const cleanRemote = remoteTag.replace(/^v/, "");
+      const cleanRemote = remoteVersion.replace(/^v/, "");
 
       const partsApp = cleanApp.split(".").map(Number);
       const partsRemote = cleanRemote.split(".").map(Number);
@@ -201,14 +226,49 @@ export default function App() {
       }
 
       if (compResult < 0) {
-        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${remoteTag}\n\nUma nova atualização está disponível!`);
+        const assets = data.assets || [];
+        const setupAsset = assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
+
+        if (!setupAsset) {
+          alert(`Nova versão ${remoteVersion} disponível, mas o instalador não foi encontrado nos assets.`);
+          return;
+        }
+
+        // Abre o modal moderno in-app (sem window.confirm antigo)
+        setPendingUpdateVersion(remoteVersion);
+        setUpdateDownloadUrl(setupAsset.browser_download_url);
       } else if (compResult > 0) {
-        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${remoteTag}\n\nVocê está em uma versão mais recente (desenvolvimento/pré-release).`);
+        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${remoteVersion}\n\nVocê está em uma versão mais recente (desenvolvimento/pré-release).`);
       } else {
-        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${remoteTag}\n\nO aplicativo já está na versão mais recente!`);
+        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${remoteVersion}\n\nO aplicativo já está na versão mais recente!`);
       }
     } catch (e) {
       alert("Erro ao verificar atualizações: " + e);
+    }
+  }
+
+  async function executeInAppUpdate() {
+    if (!updateDownloadUrl) return;
+    try {
+      setIsUpdating(true);
+      setPendingUpdateVersion(null);
+      setUpdateProgress(20);
+      setUpdateStatusText("Atualizando: 20% (Iniciando download)...");
+
+      setUpdateProgress(50);
+      setUpdateStatusText("Atualizando: 50% (Baixando ficheiros em background)...");
+
+      await safeInvoke("download_and_run_installer", { url: updateDownloadUrl });
+
+      setUpdateProgress(100);
+      setUpdateStatusText("Atualizando: 100% (Instalado com sucesso! Reabrindo...)");
+
+      setTimeout(() => {
+        window.close();
+      }, 2000);
+    } catch (e) {
+      alert("Erro durante a atualização automática: " + e);
+      setIsUpdating(false);
     }
   }
 
@@ -769,6 +829,15 @@ export default function App() {
             {activeProfile}
           </div>
           <span className="text-xs font-semibold text-[#64748B]">CsvFast - File Converter</span>
+          {availableUpdateVersion && (
+            <button
+              onClick={() => setPendingUpdateVersion(availableUpdateVersion)}
+              className="bg-[#22C55E] hover:bg-[#16A34A] text-slate-950 px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-sm animate-pulse transition cursor-pointer"
+            >
+              <span className="w-2 h-2 rounded-full bg-slate-950"></span>
+              ⚡ Nova Versão Disponível ({availableUpdateVersion}) — Clique para Atualizar
+            </button>
+          )}
         </div>
       </header>
 
@@ -2043,6 +2112,51 @@ export default function App() {
           </button>
         </div>
       </footer>
+
+      {pendingUpdateVersion && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#121419] text-white border border-[#2A2E39] rounded-xl shadow-2xl p-6 max-w-md w-full space-y-4 text-center">
+            <h3 className="text-base font-bold text-white">Nova Atualização Disponível!</h3>
+            <p className="text-xs text-gray-300">
+              Versão atual: <strong className="text-white">{appVersion}</strong><br/>
+              Nova versão: <strong className="text-emerald-400">{pendingUpdateVersion}</strong>
+            </p>
+            <p className="text-[11px] text-gray-400">
+              Deseja que o programa baixe e instale a nova versão automaticamente agora de forma totalmente interna?
+            </p>
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => setPendingUpdateVersion(null)}
+                className="flex-1 bg-[#1E222B] hover:bg-[#2A2E39] text-gray-300 py-2 rounded-lg text-xs font-semibold transition border border-[#2A2E39]"
+              >
+                Mais Tarde
+              </button>
+              <button
+                onClick={executeInAppUpdate}
+                className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-2 rounded-lg text-xs font-bold transition shadow-md"
+              >
+                Atualizar Agora
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isUpdating && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#121419] text-white border border-[#2A2E39] rounded-xl shadow-2xl p-6 max-w-md w-full space-y-4 text-center">
+            <h3 className="text-base font-bold">Atualização do Sistema</h3>
+            <p className="text-xs text-gray-300 font-semibold">{updateStatusText}</p>
+            <div className="w-full bg-[#1E222B] rounded-full h-3 overflow-hidden border border-[#2A2E39]">
+              <div
+                className="bg-[#2563EB] h-full transition-all duration-300"
+                style={{ width: `${updateProgress}%` }}
+              ></div>
+            </div>
+            <p className="text-[11px] text-gray-400">Por favor, aguarde enquanto o aplicativo baixa e instala a nova versão automaticamente.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
