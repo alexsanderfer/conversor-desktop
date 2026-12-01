@@ -152,7 +152,7 @@ export default function App() {
       }
 
       try {
-        const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor/releases/latest");
+        const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest");
         if (res.ok) {
           const data = await res.json();
           const tag = data.tag_name || data.name;
@@ -161,7 +161,7 @@ export default function App() {
             return;
           }
         }
-        const resTxt = await fetch("https://raw.githubusercontent.com/alexsanderfer/conversor/master/docs/version.txt");
+        const resTxt = await fetch("https://raw.githubusercontent.com/alexsanderfer/conversor-desktop/master/docs/version.txt");
         if (resTxt.ok) {
           const txt = (await resTxt.text()).trim();
           if (txt) {
@@ -177,7 +177,7 @@ export default function App() {
 
   async function handleCheckForUpdatesManual() {
     try {
-      const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor/releases/latest");
+      const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor-desktop/releases/latest");
       let remoteTag = latestGithubVersion;
       if (res.ok) {
         const data = await res.json();
