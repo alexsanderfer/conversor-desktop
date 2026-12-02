@@ -112,13 +112,25 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-red-500 font-bold text-sm">v0.6.23</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.24</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-02</span>
             </div>
             <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção na auto-deteção de mapeamento de campos: prioriza nomes corretos das colunas (familia_principal) em vez de IDs numéricos (familia), evitando categorias mal formatadas (ex: 10215,10215/...).</li>
+              <li>Implementação completa do sistema de gestão de licenças e contas (LicenseModal) em paridade com o projeto Python original: suporte a Login SaaS (Supabase Auth), Código do Dispositivo (Device Code Flow) e Chave de Ativação (JSON assinado).</li>
+              <li>Integração da ativação de licença diretamente na aba Definições.</li>
+            </ul>
+          </div>
+          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 font-bold text-sm">v0.6.23</span>
+              </div>
+              <span className="text-gray-400 text-[11px]">2026-12-02</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+              <li>Correção na auto-deteção de mapeamento de campos: prioriza nomes corretos das colunas (familia_principal) em vez de IDs numéricos (familia).</li>
               <li>Aprimoramento do tratamento e limpeza de strings de categorias e subcategorias.</li>
             </ul>
           </div>

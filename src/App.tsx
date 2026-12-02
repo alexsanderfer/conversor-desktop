@@ -7,6 +7,7 @@ import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule 
 import { TRANSLATIONS } from "./i18n";
 import { MappingModal, ChangelogModal } from "./components/Modals";
 import { SettingsTab } from "./components/SettingsTab";
+import { LicenseModal } from "./components/LicenseModal";
 import { SuppliersTab } from "./components/SuppliersTab";
 import { NewFileTab } from "./components/NewFileTab";
 import { UpdateStoreTab } from "./components/UpdateStoreTab";
@@ -153,9 +154,13 @@ export default function App() {
   const [appLanguage, setAppLanguage] = useState("pt-PT");
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(true);
   const [startMaximized, setStartMaximized] = useState(true);
-  const [isLicensed] = useState(true);
+  // License State
+  const [isLicensed, setIsLicensed] = useState(true);
+  const [licenseTier, setLicenseTier] = useState("Pro");
+  const [licenseInfo, setLicenseInfo] = useState("Alexsander Fernandes");
+  const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
 
-  const [appVersion, setAppVersion] = useState("v0.6.23");
+  const [appVersion, setAppVersion] = useState("v0.6.24");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -185,7 +190,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.23";
+      let currentAppVer = "v0.6.24";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -431,6 +436,15 @@ export default function App() {
       if (savedParents) {
         try { setParentCategories(JSON.parse(savedParents)); } catch {}
       }
+      const savedLicense = localStorage.getItem("conversor_license_state");
+      if (savedLicense) {
+        try {
+          const parsed = JSON.parse(savedLicense);
+          if (parsed.isLicensed !== undefined) setIsLicensed(parsed.isLicensed);
+          if (parsed.tier) setLicenseTier(parsed.tier);
+          if (parsed.info) setLicenseInfo(parsed.info);
+        } catch {}
+      }
     }
     loadStorage();
   }, []);
@@ -480,6 +494,7 @@ export default function App() {
       localStorage.setItem("conversor_brand_rules", JSON.stringify(brandRules));
       localStorage.setItem("conversor_brand_parent_categories", JSON.stringify(brandParentCategories));
       localStorage.setItem("conversor_parent_categories", JSON.stringify(parentCategories));
+      localStorage.setItem("conversor_license_state", JSON.stringify({ isLicensed, tier: licenseTier, info: licenseInfo }));
       localStorage.setItem("conversor_app_extra_settings", JSON.stringify({ auto_check: autoCheckUpdates, maximized: startMaximized, dest_folder: destFolder }));
       alert(t("savedSuccess"));
     } catch (e) {
@@ -857,6 +872,19 @@ export default function App() {
         t={t}
       />
 
+      <LicenseModal
+        isOpen={isLicenseModalOpen}
+        onClose={() => setIsLicenseModalOpen(false)}
+        onLicenseSuccess={(tier, info) => {
+          setIsLicensed(true);
+          setLicenseTier(tier);
+          setLicenseInfo(info);
+          saveConfigToStorage();
+          alert(`Licença ativada com sucesso!\nPlano: ${tier}\nUtilizador: ${info}`);
+        }}
+        t={t}
+      />
+
       {/* Top Header / Profile Bar */}
       <header className="bg-white border-b border-[#CBD5E1] px-6 py-2.5 flex items-center justify-between shadow-xs shrink-0">
         <div className="flex items-center space-x-3">
@@ -1075,6 +1103,9 @@ export default function App() {
             startMaximized={startMaximized}
             setStartMaximized={setStartMaximized}
             isLicensed={isLicensed}
+            licenseTier={licenseTier}
+            licenseInfo={licenseInfo}
+            setIsLicenseModalOpen={setIsLicenseModalOpen}
             appVersion={appVersion}
             destFolder={destFolder}
             setDestFolder={setDestFolder}

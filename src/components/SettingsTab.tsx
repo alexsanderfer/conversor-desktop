@@ -8,6 +8,9 @@ interface SettingsTabProps {
   startMaximized: boolean;
   setStartMaximized: (val: boolean) => void;
   isLicensed: boolean;
+  licenseTier: string;
+  licenseInfo: string;
+  setIsLicenseModalOpen: (val: boolean) => void;
   appVersion: string;
   destFolder: string;
   setDestFolder: (path: string) => void;
@@ -27,6 +30,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   startMaximized,
   setStartMaximized,
   isLicensed,
+  licenseTier,
+  licenseInfo,
+  setIsLicenseModalOpen,
   appVersion,
   destFolder,
   setDestFolder,
@@ -63,21 +69,21 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
-                onClick={() => alert(isLicensed ? "Conta ativa e licenciada!" : "Por favor insira a sua chave de licença.")}
+                onClick={() => setIsLicenseModalOpen(true)}
                 className={`px-3.5 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                   isLicensed ? "bg-[#16A34A] hover:bg-[#15803D] text-white" : "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
                 }`}
               >
-                <span>{isLicensed ? "✓" : "→]"}</span> {isLicensed ? "Connected / Licensed" : t("signInLicense")}
+                <span>{isLicensed ? "✓" : "→]"}</span> {isLicensed ? `Licenciado (${licenseTier}) — ${licenseInfo}` : t("signInLicense")}
               </button>
               <button
-                onClick={() => alert("Redirecionando para o portal de licenciamento / Stripe...")}
+                onClick={() => window.open("https://qaazukvxafrwsidiguuo.supabase.co", "_blank")}
                 className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>⚡</span> {t("upgradePro")}
               </button>
               <button
-                onClick={() => alert("Abrindo diálogo de renovação de licença...")}
+                onClick={() => setIsLicenseModalOpen(true)}
                 className="bg-[#64748B] hover:bg-[#475569] text-white px-3.5 py-1.5 rounded text-xs font-bold transition cursor-pointer"
               >
                 {t("renewLicense")}
