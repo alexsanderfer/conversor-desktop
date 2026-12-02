@@ -138,7 +138,7 @@ export default function App() {
   const [startMaximized, setStartMaximized] = useState(true);
   const [isLicensed] = useState(true);
 
-  const [appVersion, setAppVersion] = useState("v0.6.19");
+  const [appVersion, setAppVersion] = useState("v0.6.20");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -168,7 +168,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.19";
+      let currentAppVer = "v0.6.20";
       try {
         const localV = await getVersion();
         if (localV) {

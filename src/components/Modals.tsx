@@ -112,8 +112,20 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-red-500 font-bold text-sm">v0.6.19</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.20</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
+              </div>
+              <span className="text-gray-400 text-[11px]">2026-12-02</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+              <li>Refatoração completa do layout da aba Definições (Settings) com grid responsivo de 2 colunas para melhor aproveitamento do espaço em ecrãs amplos.</li>
+              <li>Correções de usabilidade e otimizações gerais na interface.</li>
+            </ul>
+          </div>
+          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 font-bold text-sm">v0.6.19</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-01</span>
             </div>
