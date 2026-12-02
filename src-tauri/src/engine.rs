@@ -68,9 +68,15 @@ pub fn convert_row_full(row: &HashMap<String, String>, sku_prefix: &str, margin:
     let desc = row.get("descricao").cloned().unwrap_or_default();
     let raw_price = row.get("preco").or_else(|| row.get("price")).cloned().unwrap_or_else(|| "0".into());
     let raw_stock = row.get("stock").cloned().unwrap_or_else(|| "0".into());
-    let raw_ref = row.get("ref").or_else(|| row.get("codigo")).or_else(|| row.get("sku")).cloned().unwrap_or_else(|| "000".into());
+    let raw_ref = row.get("referencia")
+        .or_else(|| row.get("ref"))
+        .or_else(|| row.get("codigo"))
+        .or_else(|| row.get("sku"))
+        .or_else(|| row.get("id"))
+        .cloned()
+        .unwrap_or_else(|| "000".into());
     let brand = row.get("marca").cloned().unwrap_or_default();
-    let barcode = row.get("codigo").cloned().unwrap_or_default();
+    let barcode = row.get("codigo").or_else(|| row.get("codbarras")).cloned().unwrap_or_default();
     let images = row.get("imagem").cloned().unwrap_or_default();
     let weight = row.get("peso").cloned().unwrap_or_else(|| "0".into());
 
@@ -86,7 +92,28 @@ pub fn convert_row_full(row: &HashMap<String, String>, sku_prefix: &str, margin:
         sku = format!("{}{}", sku_prefix, sku);
     }
 
-    let category = crate::categories::classify_product(&name, &desc);
+    let cat_src = row.get("categoria")
+        .or_else(|| row.get("familia_principal"))
+        .or_else(|| row.get("familia"))
+        .cloned()
+        .unwrap_or_default();
+
+    let sub_src = row.get("subcategoria")
+        .or_else(|| row.get("sub_familia"))
+        .cloned()
+        .unwrap_or_default();
+
+    let category = if !cat_src.is_empty() {
+        let clean_cat = cat_src.trim();
+        let clean_sub = sub_src.trim();
+        if !clean_sub.is_empty() {
+            format!("{},{}/{}", clean_cat, clean_cat, clean_sub)
+        } else {
+            clean_cat.to_string()
+        }
+    } else {
+        crate::categories::classify_product(&name, &desc)
+    };
 
     ConvertedRow {
         sku,
