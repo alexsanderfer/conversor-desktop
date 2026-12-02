@@ -96,7 +96,7 @@ fn convert_csv_preview(file_path: String, discount: f64, vat_regime: String, seq
     let sku_prefix = cfg.profiles.get(&cfg.active_profile)
         .and_then(|p| p.get("sku_prefix"))
         .cloned()
-        .unwrap_or_else(|| "VIP-".into());
+        .unwrap_or_else(|| "".into());
 
     let headers = vec![
         "SKU".to_string(),
@@ -185,7 +185,7 @@ fn convert_csv_file(config_param: ConvertConfig, discount: f64, vat_regime: Stri
     let sku_prefix = cfg.profiles.get(&cfg.active_profile)
         .and_then(|p| p.get("sku_prefix"))
         .cloned()
-        .unwrap_or_else(|| "VIP-".into());
+        .unwrap_or_else(|| "".into());
 
     let output_path = format!("{}_jumpseller_convertido.csv", config_param.input_path);
     let out_file = std::fs::File::create(&output_path).map_err(|e| e.to_string())?;

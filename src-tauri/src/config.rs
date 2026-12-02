@@ -24,7 +24,7 @@ impl Default for AppConfig {
     fn default() -> Self {
         let mut profiles = HashMap::new();
         let mut p1 = HashMap::new();
-        p1.insert("sku_prefix".to_string(), "VIP-".to_string());
+        p1.insert("sku_prefix".to_string(), "".to_string());
         profiles.insert("Padrão".to_string(), p1.clone());
         profiles.insert("Viptronica".to_string(), p1);
 

@@ -81,7 +81,7 @@ export const SkuPrefixTab: React.FC<SkuPrefixTabProps> = ({
                     <span className={`w-2 h-2 rounded-full ${activeProfile === p ? "bg-[#2563EB]" : "bg-transparent"}`}></span>
                     {p} {activeProfile === p ? "(Selecionado)" : ""}
                   </td>
-                  <td className="p-2.5 font-mono font-bold text-[#2563EB]">{skuPrefixes[p] || "VIP-"}</td>
+                  <td className="p-2.5 font-mono font-bold text-[#2563EB]">{skuPrefixes[p] || "(Sem prefixo)"}</td>
                 </tr>
               ))}
             </tbody>

@@ -47,7 +47,7 @@ export const SuppliersTab: React.FC<SuppliersTabProps> = ({
                 await safeInvoke("save_app_config", {
                   cfg: {
                     active_profile: newProfileName.trim(),
-                    profiles: updated.reduce((acc, p) => ({ ...acc, [p]: { sku_prefix: "VIP-" } }), {}),
+                    profiles: updated.reduce((acc, p) => ({ ...acc, [p]: { sku_prefix: "" } }), {}),
                     settings: { profit_margin: 1.4, profit_percentage: 40, iva_percentage: 23, shipping_cost: 0, price_formula: "margin", language: appLanguage },
                   },
                 });

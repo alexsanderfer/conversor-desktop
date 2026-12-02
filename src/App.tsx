@@ -128,8 +128,8 @@ export default function App() {
   const [calcSequence, setCalcSequence] = useState<"profit_then_vat" | "vat_then_profit">("vat_then_profit");
 
   // Prefixo SKU State
-  const [skuPrefixes, setSkuPrefixes] = useState<Record<string, string>>({ "Padrão": "VIP-" });
-  const skuPrefix = skuPrefixes[activeProfile] || "VIP-";
+  const [skuPrefixes, setSkuPrefixes] = useState<Record<string, string>>({});
+  const skuPrefix = skuPrefixes[activeProfile] || "";
 
   function setSkuPrefix(val: string) {
     setSkuPrefixes({ ...skuPrefixes, [activeProfile]: val });
@@ -386,7 +386,7 @@ export default function App() {
         const prefixesMap: Record<string, string> = {};
         const mappingsMap: Record<string, Record<string, string>> = {};
         for (const [pName, pData] of Object.entries(cfg.profiles)) {
-          prefixesMap[pName] = (pData && pData["sku_prefix"]) || "VIP-";
+          prefixesMap[pName] = (pData && pData["sku_prefix"]) || "";
           mappingsMap[pName] = pData || {};
         }
         setSkuPrefixes(prefixesMap);
@@ -467,7 +467,7 @@ export default function App() {
       const profilesMap = currentCfg.profiles || {};
       profiles.forEach(p => {
         if (!profilesMap[p]) profilesMap[p] = {};
-        profilesMap[p]["sku_prefix"] = skuPrefixes[p] || "VIP-";
+        profilesMap[p]["sku_prefix"] = skuPrefixes[p] || "";
         const pMap = fieldMappings[p] || {};
         for (const [k, v] of Object.entries(pMap)) {
           profilesMap[p][k] = v;
