@@ -160,7 +160,7 @@ export default function App() {
   const [licenseInfo, setLicenseInfo] = useState("Alexsander Fernandes");
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
 
-  const [appVersion, setAppVersion] = useState("v0.6.24");
+  const [appVersion, setAppVersion] = useState("v0.6.25");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -190,7 +190,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.24";
+      let currentAppVer = "v0.6.25";
       try {
         const localV = await getVersion();
         if (localV) {
