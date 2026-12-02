@@ -167,13 +167,31 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <h4 className="font-bold text-[#1E3A8A]">{t("developer")}</h4>
                 <p className="font-semibold text-[#1E293B] mt-0.5">Alexsander Fernandes</p>
                 <p className="text-[#2563EB] hover:underline cursor-pointer">afgouveia90@gmail.com</p>
-                <p className="text-[#64748B]">WhatsApp: +351 923 337 992</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-[#64748B]">WhatsApp: +351 923 337 992</span>
+                  <button
+                    onClick={() => window.open("https://wa.me/351923337992", "_blank")}
+                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
+                    title="Abrir WhatsApp"
+                  >
+                    💬 WhatsApp
+                  </button>
+                </div>
               </div>
               <div>
                 <h4 className="font-bold text-[#1E3A8A]">{t("authorizedReseller")}</h4>
                 <p className="font-semibold text-[#1E293B] mt-0.5">Miguel Meireles</p>
                 <p className="text-[#2563EB] hover:underline cursor-pointer">inforgreen.recondicionados@gmail.com</p>
-                <p className="text-[#64748B]">WhatsApp: +351 914 321 860</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-[#64748B]">WhatsApp: +351 914 321 860</span>
+                  <button
+                    onClick={() => window.open("https://wa.me/351914321860", "_blank")}
+                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
+                    title="Abrir WhatsApp"
+                  >
+                    💬 WhatsApp
+                  </button>
+                </div>
               </div>
             </div>
 
