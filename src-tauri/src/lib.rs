@@ -323,7 +323,7 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
          )\r\n\
          timeout /t 1 /nobreak >nul\r\n\
          start \"\" \"{}\"\r\n\
-         del \"%~f0\"\r\n",
+         exit\r\n",
         app_exe.display()
     );
     std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
