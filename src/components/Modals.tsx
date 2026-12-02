@@ -112,8 +112,20 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-red-500 font-bold text-sm">v0.6.21</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.22</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
+              </div>
+              <span className="text-gray-400 text-[11px]">2026-12-02</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+              <li>Refatoração e modularização completa da arquitetura frontend: todos os separadores da aplicação (Fornecedores, Novo Ficheiro, Atualizar Loja, Lucro e Taxas, Prefixo SKU, Categorias I, Categorias M, Destaques, Marcas e Definições) foram isolados em componentes dedicados e reutilizáveis sob src/components/.</li>
+              <li>Aprimoramento da manutenibilidade, separação de responsabilidades e clareza do código.</li>
+            </ul>
+          </div>
+          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 font-bold text-sm">v0.6.21</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-02</span>
             </div>

@@ -3,11 +3,19 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { ReactCompareSlider } from "react-compare-slider";
 import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule } from "./types";
-import { TRANSLATIONS, MAPPING_FIELDS } from "./i18n";
+import { TRANSLATIONS } from "./i18n";
 import { MappingModal, ChangelogModal } from "./components/Modals";
 import { SettingsTab } from "./components/SettingsTab";
+import { SuppliersTab } from "./components/SuppliersTab";
+import { NewFileTab } from "./components/NewFileTab";
+import { UpdateStoreTab } from "./components/UpdateStoreTab";
+import { ProfitTaxesTab } from "./components/ProfitTaxesTab";
+import { SkuPrefixTab } from "./components/SkuPrefixTab";
+import { CategoriesITab } from "./components/CategoriesITab";
+import { CategoriesMTab } from "./components/CategoriesMTab";
+import { HighlightsTab } from "./components/HighlightsTab";
+import { BrandsTab } from "./components/BrandsTab";
 import "./App.css";
 
 export default function App() {
@@ -17,7 +25,6 @@ export default function App() {
   // Fornecedores State
   const [profiles, setProfiles] = useState<string[]>(["Padrão"]);
   const [activeProfile, setActiveProfile] = useState<string>("Padrão");
-  const [newProfileName, setNewProfileName] = useState("");
 
   // Novo Ficheiro State
   const [filePath, setFilePath] = useState("");
@@ -63,16 +70,19 @@ export default function App() {
 
   function autoDetectMapping(headers: string[]) {
     const newMapping: Record<string, string> = { ...currentMapping };
-    const lowerHeaders = headers.map(h => h.toLowerCase().trim());
 
-    MAPPING_FIELDS.forEach(field => {
-      for (const syn of field.synonyms) {
-        const foundIdx = lowerHeaders.findIndex(h => h === syn || h.includes(syn));
-        if (foundIdx !== -1) {
-          newMapping[field.key] = headers[foundIdx];
-          break;
-        }
-      }
+    // Simple auto-detection logic
+    headers.forEach((h) => {
+      const lh = h.toLowerCase();
+      if (lh.includes("nome") || lh.includes("design") || lh.includes("title")) newMapping.design = h;
+      if (lh.includes("cod") || lh.includes("barras")) newMapping.codigo = h;
+      if (lh.includes("ref") || lh.includes("sku")) newMapping.ref = h;
+      if (lh.includes("cat") || lh.includes("familia")) newMapping.familia_principal = h;
+      if (lh.includes("sub") || lh.includes("subcat")) newMapping.sub_familia = h;
+      if (lh.includes("desc")) newMapping.desc1 = h;
+      if (lh.includes("prec") || lh.includes("custo")) newMapping.preco = h;
+      if (lh.includes("stock") || lh.includes("qtd")) newMapping.stock = h;
+      if (lh.includes("marca") || lh.includes("brand")) newMapping.marca = h;
     });
 
     setFieldMappings({
@@ -103,34 +113,18 @@ export default function App() {
 
   // Categorias I State
   const [parentCategories, setParentCategories] = useState<string[]>([]);
-  const [newParentCat, setNewParentCat] = useState("");
-  const [map1Cat, setMap1Cat] = useState("");
-  const [map1Parent, setMap1Parent] = useState("");
-  const [map2Cat, setMap2Cat] = useState("");
-  const [map2Parent, setMap2Parent] = useState("");
-  const [map3Subcat, setMap3Subcat] = useState("");
-  const [map3Parent, setMap3Parent] = useState("");
   const [categoryRules, setCategoryRules] = useState<string[]>([]);
   const [categorySearch] = useState("");
 
   // Categorias M State
   const [massiveRules, setMassiveRules] = useState<MassiveRule[]>([]);
-  const [massiveDesc, setMassiveDesc] = useState("");
-  const [massiveParent, setMassiveParent] = useState("");
-  const [selectedMassiveSources, setSelectedMassiveSources] = useState<string[]>([]);
-  const [massiveMode, setMassiveMode] = useState<number>(2);
 
   // Destaques State
   const [highlightRules, setHighlightRules] = useState<HighlightRule[]>([]);
-  const [highlightKeyword, setHighlightKeyword] = useState("");
-  const [highlightParent, setHighlightParent] = useState("");
 
   // Marcas State
   const [brandRules, setBrandRules] = useState<BrandRule[]>([]);
-  const [brandInput, setBrandInput] = useState("");
-  const [brandCategory, setBrandCategory] = useState("");
-  const [brandSubcategory, setBrandSubcategory] = useState("");
-  const [brandParent, setBrandParent] = useState("");
+  const [brandParentCategories, setBrandParentCategories] = useState<string[]>([]);
 
   // Definições State
   const [appLanguage, setAppLanguage] = useState("pt-PT");
@@ -138,7 +132,7 @@ export default function App() {
   const [startMaximized, setStartMaximized] = useState(true);
   const [isLicensed] = useState(true);
 
-  const [appVersion, setAppVersion] = useState("v0.6.21");
+  const [appVersion, setAppVersion] = useState("v0.6.22");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -168,7 +162,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.21";
+      let currentAppVer = "v0.6.22";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -186,8 +180,6 @@ export default function App() {
           const tag = data.tag_name || data.name;
           if (tag) {
             const remoteTag = tag.startsWith("v") ? tag : `v${tag}`;
-
-            // Verificação automática e silenciosa em background
             if (autoCheckUpdates) {
               const cleanApp = currentAppVer.replace(/^v/, "");
               const cleanRemote = remoteTag.replace(/^v/, "");
@@ -255,7 +247,6 @@ export default function App() {
           return;
         }
 
-        // Abre o modal moderno in-app (sem window.confirm antigo)
         setPendingUpdateVersion(remoteVersion);
         setUpdateDownloadUrl(setupAsset.browser_download_url);
       } else if (compResult > 0) {
@@ -400,6 +391,10 @@ export default function App() {
       if (savedBrandRules) {
         try { setBrandRules(JSON.parse(savedBrandRules)); } catch {}
       }
+      const savedBrandParentCats = localStorage.getItem("conversor_brand_parent_categories");
+      if (savedBrandParentCats) {
+        try { setBrandParentCategories(JSON.parse(savedBrandParentCats)); } catch {}
+      }
       const savedAppSettings = localStorage.getItem("conversor_app_extra_settings");
       if (savedAppSettings) {
         try {
@@ -460,6 +455,7 @@ export default function App() {
       localStorage.setItem("conversor_massive_category_rules", JSON.stringify(massiveRules));
       localStorage.setItem("conversor_highlight_rules", JSON.stringify(highlightRules));
       localStorage.setItem("conversor_brand_rules", JSON.stringify(brandRules));
+      localStorage.setItem("conversor_brand_parent_categories", JSON.stringify(brandParentCategories));
       localStorage.setItem("conversor_parent_categories", JSON.stringify(parentCategories));
       localStorage.setItem("conversor_app_extra_settings", JSON.stringify({ auto_check: autoCheckUpdates, maximized: startMaximized, dest_folder: destFolder }));
       alert(t("savedSuccess"));
@@ -760,22 +756,18 @@ export default function App() {
 
   const uniqueCategoriesSet = new Set<string>();
   const uniqueSubCategoriesSet = new Set<string>();
-  const uniqueBrandsSet = new Set<string>();
   if (previewData) {
     previewData.rows.forEach(r => {
       const cat = r["categoria"] || r["category"] || r["familia_principal"] || "";
       const sub = r["subcategoria"] || r["sub_familia"] || r["sub_sub_familia"] || "";
-      const brand = r["marca"] || r["brand"] || "";
       if (cat) {
         uniqueCategoriesSet.add(cat);
         if (sub) uniqueSubCategoriesSet.add(sub);
       }
-      if (brand) uniqueBrandsSet.add(brand);
     });
   }
   const uniqueCategories = Array.from(uniqueCategoriesSet).filter(c => c.toLowerCase().includes(categorySearch.toLowerCase()));
   const uniqueSubCategories = Array.from(uniqueSubCategoriesSet);
-  const uniqueBrands = Array.from(uniqueBrandsSet);
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "fornecedores", label: t("suppliers") },
@@ -850,7 +842,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* Card de Atualização Disponível (Estilo UploadHaven Pro) */}
+      {/* Card de Atualização Disponível */}
       {availableUpdateVersion && (
         <div className="bg-[#111C16] border border-emerald-800/60 px-6 py-3.5 flex items-center justify-between shadow-lg shrink-0 mx-4 mt-3 rounded-xl text-white">
           <div className="flex items-center space-x-4">
@@ -889,7 +881,7 @@ export default function App() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-t text-xs font-bold transition ${
+            className={`px-4 py-2 rounded-t text-xs font-bold transition cursor-pointer ${
               activeTab === tab.id
                 ? "bg-[#2563EB] text-white shadow-sm"
                 : "text-[#1E293B] hover:bg-[#DBEAFE]"
@@ -904,1214 +896,148 @@ export default function App() {
       <main className="flex-1 p-6 flex flex-col overflow-y-auto bg-white">
         {/* 1. FORNECEDORES */}
         {activeTab === "fornecedores" && (
-          <div className="space-y-6 max-w-5xl">
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">Gestão de Fornecedores (Perfis Persistidos)</h2>
-              <p className="text-xs text-[#64748B] mt-1">
-                Adicione ou selecione o fornecedor ativo. Os perfis são guardados no storage local.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold">Novo Fornecedor:</span>
-              <input
-                type="text"
-                value={newProfileName}
-                onChange={(e) => setNewProfileName(e.target.value)}
-                className="bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs w-64 focus:outline-none focus:border-[#2563EB]"
-              />
-              <button
-                onClick={async () => {
-                  if (newProfileName && !profiles.includes(newProfileName)) {
-                    const updated = [...profiles, newProfileName];
-                    setProfiles(updated);
-                    setActiveProfile(newProfileName);
-                    await safeInvoke("save_app_config", { cfg: { active_profile: newProfileName, profiles: updated.reduce((acc, p) => ({ ...acc, [p]: { sku_prefix: "VIP-" } }), {}), settings: { profit_margin: 1.4, profit_percentage: 40, iva_percentage: 23, shipping_cost: 0, price_formula: "margin", language: appLanguage } } });
-                    setNewProfileName("");
-                  }
-                }}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-              >
-                Adicionar Fornecedor
-              </button>
-            </div>
-            <div className="bg-white border border-[#CBD5E1] rounded p-3 h-64 overflow-y-auto space-y-1">
-              {profiles.map((p) => (
-                <div
-                  key={p}
-                  onClick={() => setActiveProfile(p)}
-                  className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${
-                    activeProfile === p ? "bg-[#EFF6FF] text-[#1E3A8A] font-bold border border-[#2563EB]" : "hover:bg-[#F1F5F9] text-[#1E293B]"
-                  }`}
-                >
-                  <span>{p} {activeProfile === p ? "(Ativo)" : ""}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <SuppliersTab
+            profiles={profiles}
+            setProfiles={setProfiles}
+            activeProfile={activeProfile}
+            setActiveProfile={setActiveProfile}
+            safeInvoke={safeInvoke}
+            appLanguage={appLanguage}
+          />
         )}
 
         {/* 2. NOVO FICHEIRO */}
         {activeTab === "novo_ficheiro" && (
-          <div className="space-y-4 flex-1 flex flex-col h-full">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold whitespace-nowrap">{t("csvInput")}</span>
-              <input
-                type="text"
-                value={filePath}
-                onChange={(e) => setFilePath(e.target.value)}
-                className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs text-[#1E293B]"
-              />
-              <button
-                onClick={() => handleSelectFile("novo")}
-                disabled={loadingPreview}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-              >
-                {loadingPreview ? "A carregar..." : t("chooseFile")}
-              </button>
-              <button
-                onClick={() => { setFilePath(""); setPreviewData(null); setConvertedPreviewData(null); }}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-              >
-                {t("clear")}
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-[380px] border border-[#CBD5E1] rounded-lg overflow-hidden shadow-sm bg-[#F8FAFC]">
-              <ReactCompareSlider
-                className="h-full w-full"
-                itemOne={
-                  <div className="h-full w-full p-4 flex flex-col bg-[#F8FAFC]">
-                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2 flex items-center gap-1.5">
-                      <span>📁</span> CSV ORIGINAL ({previewData ? previewData.total_rows : 0} linhas)
-                    </h3>
-                    <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                      {previewData ? (
-                        <table className="w-full text-left text-[11px] text-[#1E293B]">
-                          <thead>
-                            <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                              {previewData.headers.map((h, i) => <th key={i} className="p-1 font-semibold">{h}</th>)}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {previewData.rows.map((r, ri) => (
-                              <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
-                                {previewData.headers.map((h, ci) => <td key={ci} className="p-1 truncate max-w-[120px]">{r[h]}</td>)}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <span className="text-xs text-[#64748B] italic">Nenhum ficheiro carregado</span>
-                      )}
-                    </div>
-                  </div>
-                }
-                itemTwo={
-                  <div className="h-full w-full p-4 flex flex-col bg-[#EFF6FF]">
-                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2 flex items-center gap-1.5">
-                      <span>⚙️</span> PREVIEW CONVERTIDO (Jumpseller) ({convertedPreviewData ? convertedPreviewData.total_rows : 0} linhas)
-                    </h3>
-                    <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                      {convertedPreviewData ? (
-                        <table className="w-full text-left text-[11px] text-[#1E293B]">
-                          <thead>
-                            <tr className="border-b border-[#CBD5E1] bg-[#DBEAFE]">
-                              {convertedPreviewData.headers.map((h, i) => <th key={i} className="p-1 font-semibold text-[#2563EB]">{h}</th>)}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {convertedPreviewData.rows.map((r, ri) => (
-                              <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
-                                {convertedPreviewData.headers.map((h, ci) => <td key={ci} className="p-1 truncate max-w-[120px]">{r[h]}</td>)}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <span className="text-xs text-[#64748B] italic">Nenhum ficheiro convertido</span>
-                      )}
-                    </div>
-                  </div>
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <label className="flex items-center space-x-2 text-xs font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={excludeUnavailable}
-                  onChange={(e) => setExcludeUnavailable(e.target.checked)}
-                  className="rounded border-[#CBD5E1]"
-                />
-                <span>{t("excludeUnavailable")}</span>
-              </label>
-
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button
-                  onClick={() => setIsMappingModalOpen(true)}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-                >
-                  {t("mapFields")}
-                </button>
-                <button
-                  onClick={handleConvert}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
-                >
-                  {t("convert")}
-                </button>
-              </div>
-            </div>
-
-            {conversionResult && (
-              <div className="bg-[#EFF6FF] border border-[#2563EB] p-3 rounded text-xs text-[#1E3A8A]">
-                {conversionResult}
-              </div>
-            )}
-          </div>
+          <NewFileTab
+            filePath={filePath}
+            setFilePath={setFilePath}
+            previewData={previewData}
+            setPreviewData={setPreviewData}
+            convertedPreviewData={convertedPreviewData}
+            setConvertedPreviewData={setConvertedPreviewData}
+            loadingPreview={loadingPreview}
+            excludeUnavailable={excludeUnavailable}
+            setExcludeUnavailable={setExcludeUnavailable}
+            conversionResult={conversionResult}
+            activeProfile={activeProfile}
+            setActiveProfile={setActiveProfile}
+            profiles={profiles}
+            setIsMappingModalOpen={setIsMappingModalOpen}
+            handleSelectFile={handleSelectFile}
+            handleConvert={handleConvert}
+            t={t}
+          />
         )}
 
         {/* 3. ATUALIZAR LOJA */}
         {activeTab === "atualizar_loja" && (
-          <div className="space-y-4 flex-1 flex flex-col h-full">
-            <div className="space-y-2 shrink-0">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold w-48">{t("storeExport")}</span>
-                <input
-                  type="text"
-                  value={storeExportPath}
-                  onChange={(e) => setStoreExportPath(e.target.value)}
-                  className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs text-[#1E293B]"
-                />
-                <button onClick={() => handleSelectFile("store")} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold">{t("chooseFile")}</button>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold w-48">{t("supplierFile")}</span>
-                <input
-                  type="text"
-                  value={supplierStorePath}
-                  onChange={(e) => setSupplierStorePath(e.target.value)}
-                  className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs text-[#1E293B]"
-                />
-                <button onClick={() => handleSelectFile("supplier")} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold">{t("chooseFile")}</button>
-              </div>
-            </div>
-
-            <div className="flex-1 min-h-[350px] border border-[#CBD5E1] rounded-lg overflow-hidden shadow-sm bg-[#F8FAFC]">
-              <ReactCompareSlider
-                className="h-full w-full"
-                itemOne={
-                  <div className="h-full w-full p-4 flex flex-col bg-[#F8FAFC]">
-                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2">📁 FORNECEDOR ORIGINAL</h3>
-                    <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                      <span className="text-xs text-[#64748B] italic">Nenhum ficheiro carregado</span>
-                    </div>
-                  </div>
-                }
-                itemTwo={
-                  <div className="h-full w-full p-4 flex flex-col bg-[#EFF6FF]">
-                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2">⚙️ PREVIEW CONVERTIDO (Jumpseller)</h3>
-                    <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                      <span className="text-xs text-[#64748B] italic">Nenhum ficheiro processado</span>
-                    </div>
-                  </div>
-                }
-              />
-            </div>
-          </div>
+          <UpdateStoreTab
+            storeExportPath={storeExportPath}
+            setStoreExportPath={setStoreExportPath}
+            supplierStorePath={supplierStorePath}
+            setSupplierStorePath={setSupplierStorePath}
+            handleSelectFile={handleSelectFile}
+            t={t}
+          />
         )}
 
         {/* 4. LUCRO E TAXAS */}
         {activeTab === "lucro_taxas" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
-            <div className="space-y-6">
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">1. Configuração de preços e IVA (por perfil).</h3>
-                <div className="grid grid-cols-2 gap-3 items-center">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs">Lucro estimado %:</span>
-                    <input type="text" value={profitEstimated} onChange={(e) => setProfitEstimated(e.target.value)} className="w-20 bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs text-center font-bold" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs">IVA %:</span>
-                    <input type="text" value={vatRate} onChange={(e) => setVatRate(e.target.value)} className="w-20 bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs text-center font-bold" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs">Desconto %:</span>
-                    <input type="text" value={discountPct} onChange={(e) => setDiscountPct(e.target.value)} className="w-20 bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs text-center font-bold" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs">Lucro obtido %:</span>
-                    <input type="text" value={obtainedProfit} onChange={(e) => setObtainedProfit(e.target.value)} className="w-20 bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs text-center font-bold" />
-                  </div>
-                </div>
-                <div>
-                  <button onClick={saveConfigToStorage} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold transition">
-                    {t("save")}
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">2. Selecionar o regime de IVA</h3>
-                <div className="space-y-2 text-xs">
-                  <label className="flex items-center space-x-2">
-                    <input type="radio" name="vat_regime" checked={vatRegime === "company"} onChange={() => setVatRegime("company")} />
-                    <span>a) Empresa com IVA</span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input type="radio" name="vat_regime" checked={vatRegime === "exempt"} onChange={() => setVatRegime("exempt")} />
-                    <span>b) Isenta de IVA</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">3. Selecionar a sequência de aplicação:</h3>
-                <div className="space-y-2 text-xs">
-                  <label className="flex items-center space-x-2">
-                    <input type="radio" name="calc_seq" checked={calcSequence === "profit_then_vat"} onChange={() => setCalcSequence("profit_then_vat")} />
-                    <span>a) Preço » Lucro obtido » IVA</span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input type="radio" name="calc_seq" checked={calcSequence === "vat_then_profit"} onChange={() => setCalcSequence("vat_then_profit")} />
-                    <span>b) Preço » IVA » Lucro obtido</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="border border-[#CBD5E1] rounded-lg p-4 flex flex-col bg-[#F8FAFC] h-full shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A] mb-3">
-                Verificação em Tempo Real ({previewData ? `${previewData.total_rows} produtos` : "Nenhum CSV carregado"})
-              </h3>
-              <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                {previewData && realSimulationRows.length > 0 ? (
-                  <table className="w-full text-left text-xs text-[#1E293B]">
-                    <thead>
-                      <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                        <th className="p-2 font-semibold">Nome do Produto</th>
-                        <th className="p-2 font-semibold">Preço Fornecedor</th>
-                        <th className="p-2 font-semibold">Lucro Obtido</th>
-                        <th className="p-2 font-semibold">IVA ({vatRate}%)</th>
-                        <th className="p-2 font-semibold text-[#2563EB]">Preço Final</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {realSimulationRows.map((r, i) => (
-                        <tr key={i} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
-                          <td className="p-2 truncate max-w-[180px]">{r.name}</td>
-                          <td className="p-2 font-mono">{r.base} €</td>
-                          <td className="p-2 font-mono text-emerald-600">+{r.profitVal} €</td>
-                          <td className="p-2 font-mono text-slate-500">+{r.vatVal} €</td>
-                          <td className="p-2 font-mono font-bold text-[#2563EB]">{r.final} €</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="h-full flex items-center justify-center p-8 text-center">
-                    <span className="text-xs text-[#64748B] italic">
-                      Carregue um ficheiro CSV na aba "Novo Ficheiro" para ver a simulação de preços em tempo real.
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <ProfitTaxesTab
+            profitEstimated={profitEstimated}
+            setProfitEstimated={setProfitEstimated}
+            vatRate={vatRate}
+            setVatRate={setVatRate}
+            discountPct={discountPct}
+            setDiscountPct={setDiscountPct}
+            obtainedProfit={obtainedProfit}
+            setObtainedProfit={setObtainedProfit}
+            vatRegime={vatRegime}
+            setVatRegime={setVatRegime}
+            calcSequence={calcSequence}
+            setCalcSequence={setCalcSequence}
+            previewData={previewData}
+            realSimulationRows={realSimulationRows}
+            saveConfigToStorage={saveConfigToStorage}
+            t={t}
+          />
         )}
 
         {/* 5. PREFIXO SKU */}
         {activeTab === "prefixo_sku" && (
-          <div className="space-y-6 max-w-4xl">
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">Prefixo SKU por Fornecedor</h2>
-              <p className="text-xs text-[#64748B] mt-1">
-                O prefixo SKU é usado para certificar quem é o fornecedor dos produtos numa venda, quando há mais de 1 fornecedor e a encomenda pode ter produtos de vários fornecedores.
-              </p>
-            </div>
-
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-4 shadow-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold w-28">Fornecedor:</span>
-                  <select
-                    value={activeProfile}
-                    onChange={(e) => setActiveProfile(e.target.value)}
-                    className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold w-28">Prefixo SKU:</span>
-                  <input
-                    type="text"
-                    value={skuPrefix}
-                    onChange={(e) => setSkuPrefix(e.target.value)}
-                    className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-mono font-bold text-[#1E293B]"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end pt-2">
-                <button
-                  onClick={saveConfigToStorage}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  Salvar Prefixo
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A]">Lista de Prefixos por Fornecedor</h3>
-              <div className="border border-[#CBD5E1] rounded overflow-hidden">
-                <table className="w-full text-left text-xs text-[#1E293B]">
-                  <thead>
-                    <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                      <th className="p-2.5 font-semibold">Fornecedor / Perfil</th>
-                      <th className="p-2.5 font-semibold">Prefixo SKU Atribuído</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profiles.map(p => (
-                      <tr key={p} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
-                        <td className="p-2.5 font-medium flex items-center gap-2">
-                          <span className={`w-2 h-2 rounded-full ${activeProfile === p ? "bg-[#2563EB]" : "bg-transparent"}`}></span>
-                          {p} {activeProfile === p ? "(Selecionado)" : ""}
-                        </td>
-                        <td className="p-2.5 font-mono font-bold text-[#2563EB]">{skuPrefixes[p] || "VIP-"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <p className="text-xs text-[#64748B] italic">
-              Exemplo: SKU '12345' com o prefixo do fornecedor ativo ('{skuPrefix}') fica '{skuPrefix}12345'.
-            </p>
-          </div>
+          <SkuPrefixTab
+            activeProfile={activeProfile}
+            profiles={profiles}
+            setActiveProfile={setActiveProfile}
+            skuPrefix={skuPrefix}
+            setSkuPrefix={setSkuPrefix}
+            skuPrefixes={skuPrefixes}
+            saveConfigToStorage={saveConfigToStorage}
+          />
         )}
 
         {/* 6. CATEGORIAS I */}
         {activeTab === "categorias_i" && (
-          <div className="space-y-6 w-full">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-[#1E3A8A]">Mapeamento de Categorias Individuais (Categorias I)</h2>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Crie categorias pai para agrupar as categorias do fornecedor por mapeamento 1, 2 ou 3.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button
-                  onClick={saveConfigToStorage}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  {t("save")}
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3">
-              <h3 className="text-xs font-bold text-[#1E3A8A]">Categorias Pai</h3>
-              <div className="flex items-center gap-3">
-                <input
-                  type="text"
-                  placeholder="Nome da nova categoria pai..."
-                  value={newParentCat}
-                  onChange={(e) => setNewParentCat(e.target.value)}
-                  className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs w-72"
-                />
-                <button
-                  onClick={() => {
-                    if (newParentCat.trim() && !parentCategories.includes(newParentCat.trim())) {
-                      const updated = [...parentCategories, newParentCat.trim()];
-                      setParentCategories(updated);
-                      setNewParentCat("");
-                      localStorage.setItem("conversor_parent_categories", JSON.stringify(updated));
-                    }
-                  }}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold"
-                >
-                  Adicionar Categoria Pai
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {parentCategories.map(pc => (
-                  <span key={pc} className="inline-flex items-center gap-2 bg-white border border-[#CBD5E1] px-2.5 py-1 rounded text-xs font-medium text-[#1E293B]">
-                    {pc}
-                    <button
-                      onClick={() => {
-                        const updated = parentCategories.filter(c => c !== pc);
-                        setParentCategories(updated);
-                        localStorage.setItem("conversor_parent_categories", JSON.stringify(updated));
-                      }}
-                      className="text-red-500 hover:text-red-700 font-bold ml-1"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Mapeamento 1 */}
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h4 className="text-xs font-bold text-[#1E3A8A]">Mapeamento 1</h4>
-                <p className="text-[11px] text-[#64748B]">Uma categoria única vai para a categoria pai (junta subcategorias).</p>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria:</label>
-                    {uniqueCategories.length > 0 ? (
-                      <select
-                        value={map1Cat}
-                        onChange={(e) => setMap1Cat(e.target.value)}
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-semibold text-[#1E293B]"
-                      >
-                        <option value="">Selecionar categoria do CSV...</option>
-                        {uniqueCategories.map(uc => <option key={uc} value={uc}>{uc}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        value={map1Cat}
-                        onChange={(e) => setMap1Cat(e.target.value)}
-                        placeholder="Ex: Recondicionados"
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs"
-                      />
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Pai:</label>
-                    <select value={map1Parent} onChange={(e) => setMap1Parent(e.target.value)} className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs">
-                      <option value="">Selecionar Pai...</option>
-                      {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                    </select>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (map1Cat && map1Parent) {
-                        const updatedRules = [...categoryRules, `M1: [${map1Cat}] -> [${map1Parent}]`];
-                        setCategoryRules(updatedRules);
-                        setMap1Cat("");
-                        localStorage.setItem("conversor_category_rules", JSON.stringify(updatedRules));
-                      }
-                    }}
-                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-1 rounded text-xs font-bold mt-2"
-                  >
-                    Adicionar Regra M1
-                  </button>
-                </div>
-              </div>
-
-              {/* Mapeamento 2 */}
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h4 className="text-xs font-bold text-[#1E3A8A]">Mapeamento 2</h4>
-                <p className="text-[11px] text-[#64748B]">Todas as subcategorias agrupadas numa categoria pai.</p>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria:</label>
-                    {uniqueCategories.length > 0 ? (
-                      <select
-                        value={map2Cat}
-                        onChange={(e) => setMap2Cat(e.target.value)}
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-semibold text-[#1E293B]"
-                      >
-                        <option value="">Selecionar categoria do CSV...</option>
-                        {uniqueCategories.map(uc => <option key={uc} value={uc}>{uc}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        value={map2Cat}
-                        onChange={(e) => setMap2Cat(e.target.value)}
-                        placeholder="Ex: Aquecimento"
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs"
-                      />
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Pai:</label>
-                    <select value={map2Parent} onChange={(e) => setMap2Parent(e.target.value)} className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs">
-                      <option value="">Selecionar Pai...</option>
-                      {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                    </select>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (map2Cat && map2Parent) {
-                        const updatedRules = [...categoryRules, `M2: [${map2Cat}] -> [${map2Parent}]`];
-                        setCategoryRules(updatedRules);
-                        setMap2Cat("");
-                        localStorage.setItem("conversor_category_rules", JSON.stringify(updatedRules));
-                      }
-                    }}
-                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-1 rounded text-xs font-bold mt-2"
-                  >
-                    Adicionar Regra M2
-                  </button>
-                </div>
-              </div>
-
-              {/* Mapeamento 3 */}
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h4 className="text-xs font-bold text-[#1E3A8A]">Mapeamento 3</h4>
-                <p className="text-[11px] text-[#64748B]">Uma subcategoria única vai para a categoria pai.</p>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Subcategoria:</label>
-                    {uniqueSubCategories.length > 0 ? (
-                      <select
-                        value={map3Subcat}
-                        onChange={(e) => setMap3Subcat(e.target.value)}
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs font-semibold text-[#1E293B]"
-                      >
-                        <option value="">Selecionar subcategoria do CSV...</option>
-                        {uniqueSubCategories.map(us => <option key={us} value={us}>{us}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        value={map3Subcat}
-                        onChange={(e) => setMap3Subcat(e.target.value)}
-                        placeholder="Ex: Portáteis"
-                        className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs"
-                      />
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Pai:</label>
-                    <select value={map3Parent} onChange={(e) => setMap3Parent(e.target.value)} className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1 text-xs">
-                      <option value="">Selecionar Pai...</option>
-                      {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                    </select>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (map3Subcat && map3Parent) {
-                        const updatedRules = [...categoryRules, `M3: [${map3Subcat}] -> [${map3Parent}]`];
-                        setCategoryRules(updatedRules);
-                        setMap3Subcat("");
-                        localStorage.setItem("conversor_category_rules", JSON.stringify(updatedRules));
-                      }
-                    }}
-                    className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-1 rounded text-xs font-bold mt-2"
-                  >
-                    Adicionar Regra M3
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Layout Principal: Regras à Esquerda, Preview ocupando o espaço à Direita */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-[#1E3A8A]">Regras de Mapeamento Configuradas</h3>
-                  <button
-                    onClick={() => {
-                      setCategoryRules([]);
-                      localStorage.removeItem("conversor_category_rules");
-                    }}
-                    className="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 border border-red-200 rounded"
-                  >
-                    Apagar Tudo
-                  </button>
-                </div>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto font-mono text-xs space-y-1">
-                  {categoryRules.length > 0 ? (
-                    categoryRules.map((r, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-1 hover:bg-white rounded">
-                        <span>{r}</span>
-                        <button
-                          onClick={() => {
-                            const updated = categoryRules.filter((_, i) => i !== idx);
-                            setCategoryRules(updated);
-                            localStorage.setItem("conversor_category_rules", JSON.stringify(updated));
-                          }}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold px-1.5"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-gray-400 italic">Nenhuma regra configurada. Adicione regras nos Mapeamentos acima.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">Pré-visualização de Categorias Aplicadas</h3>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto">
-                  {convertedPreviewData && convertedPreviewData.rows.length > 0 ? (
-                    <table className="w-full text-left text-[11px] text-[#1E293B]">
-                      <thead>
-                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                          <th className="p-1.5 font-semibold">Produto</th>
-                          <th className="p-1.5 font-semibold">Categoria Jumpseller</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {convertedPreviewData.rows.map((r, ri) => (
-                          <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-white">
-                            <td className="p-1.5 truncate max-w-[180px]">{r["Name"]}</td>
-                            <td className="p-1.5 font-mono text-[#2563EB]">{r["Category"]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="h-full flex items-center justify-center p-8 text-center">
-                      <span className="text-xs text-gray-400 italic">Carregue um ficheiro CSV na aba "Novo Ficheiro" para ver o preview das categorias aplicadas.</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <CategoriesITab
+            activeProfile={activeProfile}
+            profiles={profiles}
+            setActiveProfile={setActiveProfile}
+            parentCategories={parentCategories}
+            setParentCategories={setParentCategories}
+            categoryRules={categoryRules}
+            setCategoryRules={setCategoryRules}
+            uniqueCategories={uniqueCategories}
+            uniqueSubCategories={uniqueSubCategories}
+            convertedPreviewData={convertedPreviewData}
+            saveConfigToStorage={saveConfigToStorage}
+            t={t}
+          />
         )}
 
-        {/* 7. CATEGORIAS M (Mapeamento Massivo) */}
+        {/* 7. CATEGORIAS M */}
         {activeTab === "categorias_m" && (
-          <div className="space-y-6 w-full">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-[#1E3A8A]">Mapeamento Massivo de Categorias (Categorias M)</h2>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Agrupe várias categorias do fornecedor em massa sob uma categoria pai no Jumpseller.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button
-                  onClick={saveConfigToStorage}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  {t("save")}
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-4 shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A]">Nova Regra de Mapeamento Massivo</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Descrição do Grupo:</label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Grupo Informática"
-                    value={massiveDesc}
-                    onChange={(e) => setMassiveDesc(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria Pai (Jumpseller):</label>
-                  <select
-                    value={massiveParent}
-                    onChange={(e) => setMassiveParent(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="">Selecionar Categoria Pai...</option>
-                    {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Modo de Mapeamento:</label>
-                  <select
-                    value={massiveMode}
-                    onChange={(e) => setMassiveMode(parseInt(e.target.value, 10))}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value={2}>Modo 2 (Apenas Pai + Sub)</option>
-                    <option value={1}>Modo 1 (Pai + Original + Sub)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categorias de Origem do Fornecedor:</label>
-                <div className="bg-white border border-[#CBD5E1] rounded p-2 h-32 overflow-y-auto text-xs space-y-1">
-                  {uniqueCategories.length > 0 ? (
-                    uniqueCategories.map(uc => {
-                      const isSelected = selectedMassiveSources.includes(uc);
-                      return (
-                        <label key={uc} className="flex items-center space-x-2 p-1 hover:bg-[#F8FAFC] rounded cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedMassiveSources([...selectedMassiveSources, uc]);
-                              } else {
-                                setSelectedMassiveSources(selectedMassiveSources.filter(s => s !== uc));
-                              }
-                            }}
-                            className="rounded border-[#CBD5E1]"
-                          />
-                          <span>{uc}</span>
-                        </label>
-                      );
-                    })
-                  ) : (
-                    <span className="text-gray-400 italic">Carregue um CSV em "Novo Ficheiro".</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => {
-                    if (massiveDesc.trim() && massiveParent && selectedMassiveSources.length > 0) {
-                      const newRule: MassiveRule = {
-                        description: massiveDesc.trim(),
-                        source_categories: selectedMassiveSources,
-                        parent_category: massiveParent,
-                        priority: massiveRules.length + 1,
-                        mapping_mode: massiveMode
-                      };
-                      const updated = [...massiveRules, newRule];
-                      setMassiveRules(updated);
-                      setMassiveDesc("");
-                      setSelectedMassiveSources([]);
-                      localStorage.setItem("conversor_massive_category_rules", JSON.stringify(updated));
-                    } else {
-                      alert("Preencha a descrição, selecione a categoria pai e pelo menos uma origem.");
-                    }
-                  }}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  Adicionar Regra Massiva
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-[#1E3A8A]">Regras Massivas Configuradas</h3>
-                  <button
-                    onClick={() => {
-                      setMassiveRules([]);
-                      localStorage.removeItem("conversor_massive_category_rules");
-                    }}
-                    className="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 border border-red-200 rounded"
-                  >
-                    Apagar Tudo
-                  </button>
-                </div>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto text-xs space-y-2">
-                  {massiveRules.length > 0 ? (
-                    massiveRules.map((r, idx) => (
-                      <div key={idx} className="bg-white border border-[#CBD5E1] rounded p-2.5 space-y-1 shadow-2xs">
-                        <div className="flex items-center justify-between font-bold text-[#1E3A8A]">
-                          <span>{r.description} ➔ {r.parent_category}</span>
-                          <button
-                            onClick={() => {
-                              const updated = massiveRules.filter((_, i) => i !== idx);
-                              setMassiveRules(updated);
-                              localStorage.setItem("conversor_massive_category_rules", JSON.stringify(updated));
-                            }}
-                            className="text-red-500 hover:text-red-700 text-xs font-bold px-1.5"
-                          >
-                            ×
-                          </button>
-                        </div>
-                        <div className="text-[11px] text-[#64748B]">Origens: {r.source_categories.join(", ")}</div>
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-gray-400 italic">Nenhuma regra massiva configurada.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">Preview de Categorias (Massivo)</h3>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto">
-                  {convertedPreviewData && convertedPreviewData.rows.length > 0 ? (
-                    <table className="w-full text-left text-[11px] text-[#1E293B]">
-                      <thead>
-                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                          <th className="p-1.5 font-semibold">Produto</th>
-                          <th className="p-1.5 font-semibold">Categoria Jumpseller</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {convertedPreviewData.rows.map((r, ri) => (
-                          <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-white">
-                            <td className="p-1.5 truncate max-w-[180px]">{r["Name"]}</td>
-                            <td className="p-1.5 font-mono text-[#2563EB]">{r["Category"]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="h-full flex items-center justify-center p-8 text-center">
-                      <span className="text-xs text-gray-400 italic">Carregue um CSV em "Novo Ficheiro".</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <CategoriesMTab
+            activeProfile={activeProfile}
+            profiles={profiles}
+            setActiveProfile={setActiveProfile}
+            parentCategories={parentCategories}
+            massiveRules={massiveRules}
+            setMassiveRules={setMassiveRules}
+            uniqueCategories={uniqueCategories}
+            convertedPreviewData={convertedPreviewData}
+            saveConfigToStorage={saveConfigToStorage}
+            t={t}
+          />
         )}
 
         {/* 8. DESTAQUES */}
         {activeTab === "destaques" && (
-          <div className="space-y-6 w-full">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-[#1E3A8A]">Mapeamento de Destaques (Destaques)</h2>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Atribua produtos em destaque com base em palavras-chave no título ou categoria.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button
-                  onClick={saveConfigToStorage}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  {t("save")}
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-4 shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A]">Nova Regra de Destaque</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Palavra-chave:</label>
-                  <input
-                    type="text"
-                    placeholder="Ex: PROMO, NOVIDADE"
-                    value={highlightKeyword}
-                    onChange={(e) => setHighlightKeyword(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria Pai de Destaque:</label>
-                  <select
-                    value={highlightParent}
-                    onChange={(e) => setHighlightParent(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="">Selecionar Categoria Pai...</option>
-                    {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => {
-                    if (highlightKeyword.trim() && highlightParent) {
-                      const newRule: HighlightRule = {
-                        keyword: highlightKeyword.trim(),
-                        parent_category: highlightParent,
-                        priority: highlightRules.length + 1
-                      };
-                      const updated = [...highlightRules, newRule];
-                      setHighlightRules(updated);
-                      setHighlightKeyword("");
-                      localStorage.setItem("conversor_highlight_rules", JSON.stringify(updated));
-                    } else {
-                      alert("Insira a palavra-chave e selecione a categoria pai.");
-                    }
-                  }}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  Adicionar Regra de Destaque
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-[#1E3A8A]">Regras de Destaques Configuradas</h3>
-                  <button
-                    onClick={() => {
-                      setHighlightRules([]);
-                      localStorage.removeItem("conversor_highlight_rules");
-                    }}
-                    className="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 border border-red-200 rounded"
-                  >
-                    Apagar Tudo
-                  </button>
-                </div>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto text-xs space-y-2">
-                  {highlightRules.length > 0 ? (
-                    highlightRules.map((r, idx) => (
-                      <div key={idx} className="bg-white border border-[#CBD5E1] rounded p-2.5 flex items-center justify-between shadow-2xs">
-                        <div>
-                          <span className="font-bold text-[#1E3A8A]">Palavra: "{r.keyword}"</span>
-                          <span className="text-[#64748B] ml-2">➔ Pai: <strong className="text-[#2563EB]">{r.parent_category}</strong></span>
-                        </div>
-                        <button
-                          onClick={() => {
-                            const updated = highlightRules.filter((_, i) => i !== idx);
-                            setHighlightRules(updated);
-                            localStorage.setItem("conversor_highlight_rules", JSON.stringify(updated));
-                          }}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold px-1.5"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-gray-400 italic">Nenhuma regra de destaque configurada.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">Preview de Destaques Aplicados</h3>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto">
-                  {convertedPreviewData && convertedPreviewData.rows.length > 0 ? (
-                    <table className="w-full text-left text-[11px] text-[#1E293B]">
-                      <thead>
-                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                          <th className="p-1.5 font-semibold">Produto</th>
-                          <th className="p-1.5 font-semibold">Categoria Jumpseller</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {convertedPreviewData.rows.map((r, ri) => (
-                          <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-white">
-                            <td className="p-1.5 truncate max-w-[180px]">{r["Name"]}</td>
-                            <td className="p-1.5 font-mono text-[#2563EB]">{r["Category"]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="h-full flex items-center justify-center p-8 text-center">
-                      <span className="text-xs text-gray-400 italic">Carregue um CSV em "Novo Ficheiro".</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <HighlightsTab
+            activeProfile={activeProfile}
+            profiles={profiles}
+            setActiveProfile={setActiveProfile}
+            parentCategories={parentCategories}
+            highlightRules={highlightRules}
+            setHighlightRules={setHighlightRules}
+            convertedPreviewData={convertedPreviewData}
+            saveConfigToStorage={saveConfigToStorage}
+            t={t}
+          />
         )}
 
         {/* 9. MARCAS */}
         {activeTab === "marcas" && (
-          <div className="space-y-6 w-full">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-[#1E3A8A]">Mapeamento por Marcas (Marcas)</h2>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Atribua categorias pai com base na marca, categoria ou subcategoria do produto.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button
-                  onClick={saveConfigToStorage}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  {t("save")}
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-4 shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A]">Nova Regra de Marca</h3>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Marca (opcional):</label>
-                  {uniqueBrands.length > 0 ? (
-                    <select
-                      value={brandInput}
-                      onChange={(e) => setBrandInput(e.target.value)}
-                      className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1.5 text-xs font-semibold text-[#1E293B]"
-                    >
-                      <option value="">Todas as Marcas</option>
-                      {uniqueBrands.map(b => <option key={b} value={b}>{b}</option>)}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      placeholder="Ex: Samsung"
-                      value={brandInput}
-                      onChange={(e) => setBrandInput(e.target.value)}
-                      className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs"
-                    />
-                  )}
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria (opcional):</label>
-                  <select
-                    value={brandCategory}
-                    onChange={(e) => setBrandCategory(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="">Todas as Categorias</option>
-                    {uniqueCategories.map(uc => <option key={uc} value={uc}>{uc}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Subcategoria (opcional):</label>
-                  <select
-                    value={brandSubcategory}
-                    onChange={(e) => setBrandSubcategory(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="">Todas as Subcategorias</option>
-                    {uniqueSubCategories.map(us => <option key={us} value={us}>{us}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Categoria Pai (Jumpseller):</label>
-                  <select
-                    value={brandParent}
-                    onChange={(e) => setBrandParent(e.target.value)}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="">Selecionar Pai...</option>
-                    {parentCategories.map(pc => <option key={pc} value={pc}>{pc}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => {
-                    if (brandParent) {
-                      const newRule: BrandRule = {
-                        brand: brandInput.trim(),
-                        category: brandCategory.trim(),
-                        subcategory: brandSubcategory.trim(),
-                        parent_category: brandParent,
-                        priority: brandRules.length + 1
-                      };
-                      const updated = [...brandRules, newRule];
-                      setBrandRules(updated);
-                      setBrandInput("");
-                      setBrandCategory("");
-                      setBrandSubcategory("");
-                      setBrandParent("");
-                      localStorage.setItem("conversor_brand_rules", JSON.stringify(updated));
-                    } else {
-                      alert("Selecione a categoria pai de destino.");
-                    }
-                  }}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold transition shadow-xs"
-                >
-                  Adicionar Regra de Marca
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-[#1E3A8A]">Regras de Marcas Configuradas</h3>
-                  <button
-                    onClick={() => {
-                      setBrandRules([]);
-                      localStorage.removeItem("conversor_brand_rules");
-                    }}
-                    className="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 border border-red-200 rounded"
-                  >
-                    Apagar Tudo
-                  </button>
-                </div>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto text-xs space-y-2">
-                  {brandRules.length > 0 ? (
-                    brandRules.map((r, idx) => (
-                      <div key={idx} className="bg-white border border-[#CBD5E1] rounded p-2.5 flex items-center justify-between shadow-2xs">
-                        <div>
-                          <span className="font-bold text-[#1E3A8A]">
-                            {r.brand ? `Marca: ${r.brand}` : "Todas as Marcas"}
-                            {r.category ? ` | Cat: ${r.category}` : ""}
-                            {r.subcategory ? ` | Sub: ${r.subcategory}` : ""}
-                          </span>
-                          <span className="text-[#64748B] block mt-0.5">➔ Pai: <strong className="text-[#2563EB]">{r.parent_category}</strong></span>
-                        </div>
-                        <button
-                          onClick={() => {
-                            const updated = brandRules.filter((_, i) => i !== idx);
-                            setBrandRules(updated);
-                            localStorage.setItem("conversor_brand_rules", JSON.stringify(updated));
-                          }}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold px-1.5"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-gray-400 italic">Nenhuma regra de marca configurada.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs flex flex-col h-full">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">Preview de Marcas Aplicadas</h3>
-                <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-2 h-[280px] overflow-y-auto">
-                  {convertedPreviewData && convertedPreviewData.rows.length > 0 ? (
-                    <table className="w-full text-left text-[11px] text-[#1E293B]">
-                      <thead>
-                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                          <th className="p-1.5 font-semibold">Produto</th>
-                          <th className="p-1.5 font-semibold">Categoria Jumpseller</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {convertedPreviewData.rows.map((r, ri) => (
-                          <tr key={ri} className="border-b border-[#F1F5F9] hover:bg-white">
-                            <td className="p-1.5 truncate max-w-[180px]">{r["Name"]}</td>
-                            <td className="p-1.5 font-mono text-[#2563EB]">{r["Category"]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="h-full flex items-center justify-center p-8 text-center">
-                      <span className="text-xs text-gray-400 italic">Carregue um CSV em "Novo Ficheiro".</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <BrandsTab
+            activeProfile={activeProfile}
+            profiles={profiles}
+            setActiveProfile={setActiveProfile}
+            brandRules={brandRules}
+            setBrandRules={setBrandRules}
+            brandParentCategories={brandParentCategories}
+            setBrandParentCategories={setBrandParentCategories}
+            previewData={previewData}
+            saveConfigToStorage={saveConfigToStorage}
+          />
         )}
 
         {/* 10. DEFINIÇÕES */}
@@ -2149,7 +1075,7 @@ export default function App() {
           />
         </div>
         <div>
-          <button onClick={handleSelectDestFolder} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs">
+          <button onClick={handleSelectDestFolder} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition shadow-xs cursor-pointer">
             {t("chooseFolder")}
           </button>
         </div>
@@ -2169,13 +1095,13 @@ export default function App() {
             <div className="flex gap-2 pt-2">
               <button
                 onClick={() => setPendingUpdateVersion(null)}
-                className="flex-1 bg-[#1E222B] hover:bg-[#2A2E39] text-gray-300 py-2 rounded-lg text-xs font-semibold transition border border-[#2A2E39]"
+                className="flex-1 bg-[#1E222B] hover:bg-[#2A2E39] text-gray-300 py-2 rounded-lg text-xs font-semibold transition border border-[#2A2E39] cursor-pointer"
               >
                 Mais Tarde
               </button>
               <button
                 onClick={executeInAppUpdate}
-                className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-2 rounded-lg text-xs font-bold transition shadow-md"
+                className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-2 rounded-lg text-xs font-bold transition shadow-md cursor-pointer"
               >
                 Atualizar Agora
               </button>
