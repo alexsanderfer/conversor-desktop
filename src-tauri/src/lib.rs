@@ -286,31 +286,57 @@ fn open_path_in_explorer(path: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn download_and_run_installer(url: String) -> Result<bool, String> {
-    let response = reqwest::get(&url).await.map_err(|e| e.to_string())?;
-    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
-    let temp_dir = std::env::temp_dir();
-    let installer_path = temp_dir.join("conversor_setup.exe");
-    std::fs::write(&installer_path, bytes).map_err(|e| e.to_string())?;
+async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Result<bool, String> {
+    use tauri::Emitter;
+    let client = reqwest::Client::new();
+    let mut response = client.get(&url).send().await.map_err(|e| e.to_string())?;
+    let total_size = response.content_length().unwrap_or(0);
+    let mut downloaded: u64 = 0;
+    let mut buffer = Vec::new();
 
-    let status = std::process::Command::new(&installer_path)
-        .arg("/S")
-        .status()
-        .map_err(|e| e.to_string())?;
-
-    if status.success() {
-        let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
-        let app_exe = std::path::Path::new(&local_app_data)
-            .join("Conversor Jumpseller")
-            .join("conversor-tauri.exe");
-
-        if app_exe.exists() {
-            std::process::Command::new(&app_exe)
-                .spawn()
-                .map_err(|e| e.to_string())?;
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+        downloaded += chunk.len() as u64;
+        buffer.extend_from_slice(&chunk);
+        if total_size > 0 {
+            let percent = ((downloaded as f64 / total_size as f64) * 100.0).min(100.0) as u32;
+            let _ = app.emit("download-progress", percent);
         }
     }
-    Ok(true)
+
+    let temp_dir = std::env::temp_dir();
+    let installer_path = temp_dir.join("conversor_setup.exe");
+    std::fs::write(&installer_path, buffer).map_err(|e| e.to_string())?;
+
+    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let app_exe = std::path::Path::new(&local_app_data)
+        .join("CsvFast - File Converter")
+        .join("conversor-tauri.exe");
+
+    let bat_path = temp_dir.join("update_and_restart.bat");
+    let bat_content = format!(
+        "@echo off\r\n\
+         :wait_install\r\n\
+         tasklist /fi \"imagename eq conversor_setup.exe\" 2>nul | find /i \"conversor_setup.exe\" >nul\r\n\
+         if not errorlevel 1 (\r\n\
+             timeout /t 1 /nobreak >nul\r\n\
+             goto wait_install\r\n\
+         )\r\n\
+         timeout /t 1 /nobreak >nul\r\n\
+         start \"\" \"{}\"\r\n\
+         del \"%~f0\"\r\n",
+        app_exe.display()
+    );
+    std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
+
+    let _ = std::process::Command::new("cmd")
+        .args(&["/c", "start", "", &bat_path.to_string_lossy()])
+        .spawn();
+
+    let _ = std::process::Command::new(&installer_path)
+        .arg("/S")
+        .spawn();
+
+    std::process::exit(0);
 }
 
 #[tauri::command]

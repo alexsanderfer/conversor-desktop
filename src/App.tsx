@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ReactCompareSlider } from "react-compare-slider";
 import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule } from "./types";
@@ -146,11 +147,33 @@ export default function App() {
   const [availableUpdateVersion, setAvailableUpdateVersion] = useState<string | null>(null);
 
   useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    async function setupProgressListener() {
+      try {
+        const un = await listen<number>("download-progress", (event) => {
+          const p = event.payload;
+          setUpdateProgress(p);
+          setUpdateStatusText(`Atualizando: ${p}% (A transferir atualização...)`);
+        });
+        unlisten = un;
+      } catch (e) {
+        console.warn("Falha ao registrar listener de progresso:", e);
+      }
+    }
+    setupProgressListener();
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, []);
+
+  useEffect(() => {
     async function initVersion() {
+      let currentAppVer = "v0.6.19";
       try {
         const localV = await getVersion();
         if (localV) {
-          setAppVersion(localV.startsWith("v") ? localV : `v${localV}`);
+          currentAppVer = localV.startsWith("v") ? localV : `v${localV}`;
+          setAppVersion(currentAppVer);
         }
       } catch (e) {
         console.warn("Não foi possível obter versão local via Tauri:", e);
@@ -166,7 +189,7 @@ export default function App() {
 
             // Verificação automática e silenciosa em background
             if (autoCheckUpdates) {
-              const cleanApp = appVersion.replace(/^v/, "");
+              const cleanApp = currentAppVer.replace(/^v/, "");
               const cleanRemote = remoteTag.replace(/^v/, "");
               const partsApp = cleanApp.split(".").map(Number);
               const partsRemote = cleanRemote.split(".").map(Number);
@@ -184,11 +207,9 @@ export default function App() {
                 if (setupAsset) {
                   setAvailableUpdateVersion(remoteTag);
                   setUpdateDownloadUrl(setupAsset.browser_download_url);
-                  setPendingUpdateVersion(remoteTag);
                 }
               }
             }
-            return;
           }
         }
       } catch (e) {
@@ -252,11 +273,8 @@ export default function App() {
     try {
       setIsUpdating(true);
       setPendingUpdateVersion(null);
-      setUpdateProgress(20);
-      setUpdateStatusText("Atualizando: 20% (Iniciando download)...");
-
-      setUpdateProgress(50);
-      setUpdateStatusText("Atualizando: 50% (Baixando ficheiros em background)...");
+      setUpdateProgress(0);
+      setUpdateStatusText("Atualizando: 0% (A iniciar transferência...)");
 
       await safeInvoke("download_and_run_installer", { url: updateDownloadUrl });
 
@@ -829,17 +847,41 @@ export default function App() {
             {activeProfile}
           </div>
           <span className="text-xs font-semibold text-[#64748B]">CsvFast - File Converter</span>
-          {availableUpdateVersion && (
-            <button
-              onClick={() => setPendingUpdateVersion(availableUpdateVersion)}
-              className="bg-[#22C55E] hover:bg-[#16A34A] text-slate-950 px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-sm animate-pulse transition cursor-pointer"
-            >
-              <span className="w-2 h-2 rounded-full bg-slate-950"></span>
-              ⚡ Nova Versão Disponível ({availableUpdateVersion}) — Clique para Atualizar
-            </button>
-          )}
         </div>
       </header>
+
+      {/* Card de Atualização Disponível (Estilo UploadHaven Pro) */}
+      {availableUpdateVersion && (
+        <div className="bg-[#111C16] border border-emerald-800/60 px-6 py-3.5 flex items-center justify-between shadow-lg shrink-0 mx-4 mt-3 rounded-xl text-white">
+          <div className="flex items-center space-x-4">
+            <div className="w-9 h-9 rounded-lg bg-emerald-950/80 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg shrink-0">
+              ⚡
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-white tracking-wide">
+                Nova Versão Disponível ({availableUpdateVersion})
+              </h4>
+              <p className="text-[11px] text-emerald-300/80 mt-0.5">
+                Uma nova atualização está pronta para ser instalada automaticamente no seu computador.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-3 shrink-0">
+            <button
+              onClick={executeInAppUpdate}
+              className="bg-[#22C55E] hover:bg-[#16A34A] text-slate-950 px-5 py-2 rounded-lg text-xs font-extrabold transition shadow-md cursor-pointer flex items-center gap-1.5"
+            >
+              <span>🚀</span> Atualizar Agora
+            </button>
+            <button
+              onClick={() => setAvailableUpdateVersion(null)}
+              className="text-gray-400 hover:text-gray-200 text-[11px] font-semibold transition px-2 py-1 cursor-pointer"
+            >
+              Fechar e Ignorar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tabs Bar */}
       <nav className="bg-[#EFF6FF] border-b border-[#CBD5E1] px-4 py-1.5 flex space-x-1 shrink-0 overflow-x-auto">

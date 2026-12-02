@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Conversor Jumpseller",
+  "productName": "CsvFast - File Converter",
   "version": "0.6.19",
   "identifier": "com.alexsander.conversor-tauri",
   "build": {
