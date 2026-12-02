@@ -112,13 +112,24 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-red-500 font-bold text-sm">v0.6.27</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.28</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-02</span>
             </div>
             <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção definitiva do bug de categorias em "GERAL": resolução dinâmica e síncrona de colunas do CSV (como 'categoria' e 'subcategoria') diretamente nos headers do ficheiro carregado, eliminando dependências de estado assíncrono ou cache desatualizada.</li>
+              <li>Implementação de parser CSV robusto e consciente de aspas (`parseCsvLine`), corrigindo definitivamente o erro onde campos de títulos com ponto e vírgula internos quebravam o alinhamento das colunas e faziam as categorias exibirem "GERAL" no preview.</li>
+            </ul>
+          </div>
+          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 font-bold text-sm">v0.6.27</span>
+              </div>
+              <span className="text-gray-400 text-[11px]">2026-12-02</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+              <li>Resolução dinâmica de colunas do CSV.</li>
             </ul>
           </div>
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">

@@ -160,7 +160,7 @@ export default function App() {
   const [licenseInfo, setLicenseInfo] = useState("Alexsander Fernandes");
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
 
-  const [appVersion, setAppVersion] = useState("v0.6.27");
+  const [appVersion, setAppVersion] = useState("v0.6.28");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -190,7 +190,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.27";
+      let currentAppVer = "v0.6.28";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -732,6 +732,31 @@ export default function App() {
     }
   }, [categoryRules, massiveRules, highlightRules, brandRules, previewData, activeProfile, profitEstimated, discountPct, vatRate, vatRegime, calcSequence, fieldMappings]);
 
+  function parseCsvLine(line: string, delim: string = ";"): string[] {
+    const result: string[] = [];
+    let current = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === delim && !inQuotes) {
+        result.push(current.trim().replace(/^["']|["']$/g, ""));
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+    result.push(current.trim().replace(/^["']|["']$/g, ""));
+    return result;
+  }
+
   async function handleWebFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) {
@@ -740,12 +765,12 @@ export default function App() {
       reader.onload = async (event) => {
         const text = event.target?.result as string;
         if (text) {
-          const lines = text.split("\n").filter(Boolean);
+          const lines = text.split(/\r?\n/).filter(Boolean);
           const delim = lines[0]?.includes(";") ? ";" : ",";
-          const headers = lines[0]?.split(delim).map(h => h.trim().replace(/^["']|["']$/g, "")) || [];
+          const headers = parseCsvLine(lines[0], delim);
 
           const rows = lines.slice(1, 51).map(line => {
-            const vals = line.split(delim).map(v => v.trim().replace(/^["']|["']$/g, ""));
+            const vals = parseCsvLine(line, delim);
             const row: Record<string, string> = {};
             headers.forEach((h, i) => {
               row[h] = vals[i] || "";
