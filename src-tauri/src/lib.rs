@@ -328,13 +328,23 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
     );
     std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
 
-    let _ = std::process::Command::new("cmd")
-        .args(&["/c", "start", "", &bat_path.to_string_lossy()])
-        .spawn();
+    let mut bat_cmd = std::process::Command::new("cmd");
+    bat_cmd.args(&["/c", &bat_path.to_string_lossy()]);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        bat_cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let _ = bat_cmd.spawn();
 
-    let _ = std::process::Command::new(&installer_path)
-        .arg("/S")
-        .spawn();
+    let mut inst_cmd = std::process::Command::new(&installer_path);
+    inst_cmd.arg("/S");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        inst_cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let _ = inst_cmd.spawn();
 
     std::process::exit(0);
 }
