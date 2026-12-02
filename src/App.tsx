@@ -160,7 +160,7 @@ export default function App() {
   const [licenseInfo, setLicenseInfo] = useState("Alexsander Fernandes");
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
 
-  const [appVersion, setAppVersion] = useState("v0.6.25");
+  const [appVersion, setAppVersion] = useState("v0.6.26");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -190,7 +190,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.25";
+      let currentAppVer = "v0.6.26";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -667,8 +667,38 @@ export default function App() {
         const currentPrefix = skuPrefixes[activeProfile] || "VIP-";
         const sku = currentPrefix && !rawRef.startsWith(currentPrefix) ? `${currentPrefix}${rawRef}` : rawRef;
 
-        const catSource = row[catCol] || row["categoria"] || row["category"] || row["familia_principal"] || "GERAL";
-        const subCatSource = row[subCatCol] || row["subcategoria"] || row["sub_familia"] || "";
+        const getRowVal = (keys: string[]) => {
+          for (const k of keys) {
+            if (k && row[k] !== undefined && row[k] !== null && row[k] !== "") return row[k];
+          }
+          const rowKeys = Object.keys(row);
+          for (const key of keys) {
+            if (!key) continue;
+            const foundKey = rowKeys.find(rk => rk.toLowerCase().includes(key.toLowerCase()));
+            if (foundKey && row[foundKey]) return row[foundKey];
+          }
+          return "";
+        };
+
+        const catSource = getRowVal([
+          catCol,
+          mapping["familia_principal"] || "",
+          "familia_principal",
+          "familiaPrincipal",
+          "categoria",
+          "category",
+          "familia",
+          "family",
+          "dept"
+        ]) || "GERAL";
+
+        const subCatSource = getRowVal([
+          subCatCol,
+          mapping["sub_familia"] || "",
+          "sub_familia",
+          "subcategoria",
+          "sub"
+        ]);
         const assignedCategory = applyCategoryRules(catSource, subCatSource, name, brand);
 
         return {
