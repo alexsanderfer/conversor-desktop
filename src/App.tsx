@@ -40,22 +40,22 @@ export default function App() {
 
   const [fieldMappings, setFieldMappings] = useState<Record<string, Record<string, string>>>({
     "Padrão": {
-      design: "nome",
-      codigo: "codbarras",
-      ref: "referencia",
-      familia_principal: "categoria",
-      sub_familia: "subcategoria",
-      desc1: "descricao"
+      design: "design",
+      codigo: "codigo",
+      ref: "ref",
+      familia_principal: "familia_principal",
+      sub_familia: "sub_familia",
+      desc1: "desc1"
     }
   });
 
   const currentMapping = fieldMappings[activeProfile] || {
-    design: "nome",
-    codigo: "codbarras",
-    ref: "referencia",
-    familia_principal: "categoria",
-    sub_familia: "subcategoria",
-    desc1: "descricao"
+    design: "design",
+    codigo: "codigo",
+    ref: "ref",
+    familia_principal: "familia_principal",
+    sub_familia: "sub_familia",
+    desc1: "desc1"
   };
 
   function updateCurrentMapping(key: string, val: string) {
@@ -70,19 +70,42 @@ export default function App() {
 
   function autoDetectMapping(headers: string[]) {
     const newMapping: Record<string, string> = { ...currentMapping };
+    const lowerHeaders = headers.map(h => h.toLowerCase().trim());
 
-    // Simple auto-detection logic
+    // Prevent matching "familia" (ID) before "familia_principal" (name)
+    const preferredMap: Record<string, string[]> = {
+      familia_principal: ["familia_principal", "categoria", "category"],
+      sub_familia: ["sub_familia", "subcategoria", "sub"],
+      ref: ["referencia", "ref", "sku", "codigo_artigo"],
+      design: ["design", "nome", "titulo", "title", "artigo"],
+      codigo: ["codigo", "codbarras", "barcode", "ean"],
+      preco: ["preco", "price", "custo"],
+      stock: ["stock", "quantidade", "qtd"],
+      marca: ["marca", "brand"]
+    };
+
+    for (const [fieldKey, syns] of Object.entries(preferredMap)) {
+      for (const syn of syns) {
+        const foundIdx = lowerHeaders.findIndex(h => h === syn);
+        if (foundIdx !== -1) {
+          newMapping[fieldKey] = headers[foundIdx];
+          break;
+        }
+      }
+    }
+
+    // Fallback matching
     headers.forEach((h) => {
-      const lh = h.toLowerCase();
-      if (lh.includes("nome") || lh.includes("design") || lh.includes("title")) newMapping.design = h;
-      if (lh.includes("cod") || lh.includes("barras")) newMapping.codigo = h;
-      if (lh.includes("ref") || lh.includes("sku")) newMapping.ref = h;
-      if (lh.includes("cat") || lh.includes("familia")) newMapping.familia_principal = h;
-      if (lh.includes("sub") || lh.includes("subcat")) newMapping.sub_familia = h;
-      if (lh.includes("desc")) newMapping.desc1 = h;
-      if (lh.includes("prec") || lh.includes("custo")) newMapping.preco = h;
-      if (lh.includes("stock") || lh.includes("qtd")) newMapping.stock = h;
-      if (lh.includes("marca") || lh.includes("brand")) newMapping.marca = h;
+      const lh = h.toLowerCase().trim();
+      if (!newMapping.design && (lh.includes("nome") || lh.includes("design") || lh.includes("title"))) newMapping.design = h;
+      if (!newMapping.codigo && (lh.includes("cod") || lh.includes("barras"))) newMapping.codigo = h;
+      if (!newMapping.ref && (lh.includes("ref") || lh.includes("sku"))) newMapping.ref = h;
+      if (!newMapping.familia_principal && (lh.includes("familia_principal") || lh.includes("categoria") || lh.includes("category"))) newMapping.familia_principal = h;
+      if (!newMapping.sub_familia && (lh.includes("sub_familia") || lh.includes("subcat"))) newMapping.sub_familia = h;
+      if (!newMapping.desc1 && lh.includes("desc")) newMapping.desc1 = h;
+      if (!newMapping.preco && (lh.includes("prec") || lh.includes("custo"))) newMapping.preco = h;
+      if (!newMapping.stock && (lh.includes("stock") || lh.includes("qtd"))) newMapping.stock = h;
+      if (!newMapping.marca && (lh.includes("marca") || lh.includes("brand"))) newMapping.marca = h;
     });
 
     setFieldMappings({
@@ -132,7 +155,7 @@ export default function App() {
   const [startMaximized, setStartMaximized] = useState(true);
   const [isLicensed] = useState(true);
 
-  const [appVersion, setAppVersion] = useState("v0.6.22");
+  const [appVersion, setAppVersion] = useState("v0.6.23");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -162,7 +185,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.22";
+      let currentAppVer = "v0.6.23";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -502,10 +525,12 @@ export default function App() {
   }
 
   function applyCategoryRules(catSource: string, subCatSource: string = "", productName: string = "", brandSource: string = ""): string {
-    const cleanCat = catSource.trim().toLowerCase();
-    const cleanSub = subCatSource.trim().toLowerCase();
-    const cleanName = productName.trim().toLowerCase();
-    const cleanBrand = brandSource.trim().toLowerCase();
+    const rawCat = (catSource || "").trim();
+    const rawSub = (subCatSource || "").trim();
+    const cleanCat = rawCat.toLowerCase();
+    const cleanSub = rawSub.toLowerCase();
+    const cleanName = (productName || "").trim().toLowerCase();
+    const cleanBrand = (brandSource || "").trim().toLowerCase();
     const fullHierarchy = `${cleanCat} > ${cleanSub}`.trim();
 
     for (const br of brandRules) {
@@ -518,14 +543,14 @@ export default function App() {
       if (rSub && rSub !== cleanSub && !cleanSub.includes(rSub)) continue;
 
       if (br.parent_category) {
-        return `${br.parent_category},${br.parent_category}/${catSource}${subCatSource ? '/' + subCatSource : ''}`;
+        return `${br.parent_category},${br.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
       }
     }
 
     for (const hr of highlightRules) {
       const kw = hr.keyword.trim().toLowerCase();
       if (kw && (cleanName.includes(kw) || cleanCat.includes(kw) || cleanSub.includes(kw))) {
-        return `${hr.parent_category},${hr.parent_category}/${catSource}${subCatSource ? '/' + subCatSource : ''}`;
+        return `${hr.parent_category},${hr.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
       }
     }
 
@@ -536,9 +561,9 @@ export default function App() {
         const normSrc = src.trim().toLowerCase();
         if (fullHierarchy === normSrc || fullHierarchy.startsWith(normSrc + " > ") || cleanCat === normSrc) {
           if (rule.mapping_mode === 1) {
-            return `${parent},${parent}/${catSource}${subCatSource ? '/' + subCatSource : ''}`;
+            return `${parent},${parent}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
           } else {
-            return `${parent}${subCatSource ? '/' + subCatSource : ''}`;
+            return `${parent}${rawSub ? '/' + rawSub : ''}`;
           }
         }
       }
@@ -552,8 +577,8 @@ export default function App() {
         const parentName = matchType[3].trim();
 
         if (mode === "M1" && cleanCat === targetKey) {
-          const parts = [parentName, catSource];
-          if (subCatSource) parts.push(subCatSource);
+          const parts = [parentName, rawCat];
+          if (rawSub) parts.push(rawSub);
           const paths = [];
           for (let i = 1; i <= parts.length; i++) {
             paths.push(parts.slice(0, i).join("/"));
@@ -561,14 +586,14 @@ export default function App() {
           return paths.join(",");
         } else if (mode === "M2" && cleanCat === targetKey) {
           const parts = [parentName];
-          if (subCatSource) parts.push(subCatSource);
+          if (rawSub) parts.push(rawSub);
           const paths = [];
           for (let i = 1; i <= parts.length; i++) {
             paths.push(parts.slice(0, i).join("/"));
           }
           return paths.join(",");
         } else if (mode === "M3" && cleanSub === targetKey) {
-          const parts = [parentName, subCatSource];
+          const parts = [parentName, rawSub];
           const paths = [];
           for (let i = 1; i <= parts.length; i++) {
             paths.push(parts.slice(0, i).join("/"));
@@ -578,10 +603,10 @@ export default function App() {
       }
     }
 
-    if (subCatSource) {
-      return `${catSource},${catSource}/${subCatSource}`;
+    if (rawSub) {
+      return `${rawCat},${rawCat}/${rawSub}`;
     }
-    return catSource;
+    return rawCat;
   }
 
   useEffect(() => {
