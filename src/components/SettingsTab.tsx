@@ -159,7 +159,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t("about")}</h3>
               <p className="text-sm font-bold text-[#1E293B] mt-1">Conversor Jumpseller {appVersion}</p>
-              <p className="text-[11px] text-[#64748B]">Powered by UploadHaven & Jumpseller Engine</p>
+              <p className="text-[11px] text-[#64748B]">Sistema Profissional de Conversão e Sincronização para Jumpseller</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#CBD5E1] text-xs">
