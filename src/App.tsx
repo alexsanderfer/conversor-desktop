@@ -160,7 +160,7 @@ export default function App() {
   const [licenseInfo, setLicenseInfo] = useState("Alexsander Fernandes");
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
 
-  const [appVersion, setAppVersion] = useState("v0.6.26");
+  const [appVersion, setAppVersion] = useState("v0.6.27");
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateProgress, setUpdateProgress] = useState(0);
   const [updateStatusText, setUpdateStatusText] = useState("");
@@ -190,7 +190,7 @@ export default function App() {
 
   useEffect(() => {
     async function initVersion() {
-      let currentAppVer = "v0.6.26";
+      let currentAppVer = "v0.6.27";
       try {
         const localV = await getVersion();
         if (localV) {
@@ -632,14 +632,27 @@ export default function App() {
       const vatVal = vatRegime === "company" ? (parseFloat(vatRate) || 23.0) : 0.0;
 
       const mapping = currentMapping;
+      const headers = previewData.headers || [];
+      const lowerHeaders = headers.map(h => h.toLowerCase().trim());
+
+      const findHeader = (fieldKey: string, synonyms: string[]) => {
+        const userMapped = mapping[fieldKey];
+        if (userMapped && headers.includes(userMapped)) return userMapped;
+        for (const syn of synonyms) {
+          const idx = lowerHeaders.findIndex(h => h === syn || h.includes(syn));
+          if (idx !== -1) return headers[idx];
+        }
+        return synonyms[0];
+      };
+
       const convRows = previewData.rows.map(row => {
-        const refCol = mapping["ref"] || "referencia";
-        const nameCol = mapping["design"] || "nome";
-        const priceCol = mapping["preco"] || "preco";
-        const stockCol = mapping["stock"] || "stock";
-        const catCol = mapping["familia_principal"] || "categoria";
-        const subCatCol = mapping["sub_familia"] || "subcategoria";
-        const brandCol = mapping["marca"] || "marca";
+        const refCol = findHeader("ref", ["referencia", "ref", "sku", "codigo"]);
+        const nameCol = findHeader("design", ["design", "nome", "titulo", "title"]);
+        const priceCol = findHeader("preco", ["preco", "price", "custo"]);
+        const stockCol = findHeader("stock", ["stock", "quantidade", "qtd"]);
+        const catCol = findHeader("familia_principal", ["familia_principal", "categoria", "category", "familia"]);
+        const subCatCol = findHeader("sub_familia", ["sub_familia", "subcategoria", "sub"]);
+        const brandCol = findHeader("marca", ["marca", "brand"]);
 
         const rawRef = row[refCol] || row["referencia"] || row["codigo"] || row["sku"] || Object.values(row)[0] || "000";
         const name = row[nameCol] || row["nome"] || row["design"] || row["title"] || Object.values(row)[1] || "Produto";
