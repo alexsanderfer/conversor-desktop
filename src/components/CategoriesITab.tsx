@@ -37,6 +37,16 @@ export const CategoriesITab: React.FC<CategoriesITabProps> = ({
   const [map2Parent, setMap2Parent] = useState("");
   const [map3Subcat, setMap3Subcat] = useState("");
   const [map3Parent, setMap3Parent] = useState("");
+  const [parentSubcat, setParentSubcat] = useState<Record<string, string[]>>(() => {
+    const saved = localStorage.getItem("conversor_parent_subcats");
+    return saved ? JSON.parse(saved) : {};
+  });
+  const [selectedParentForSubcat, setSelectedParentForSubcat] = useState("");
+  const [newSubcatName, setNewSubcatName] = useState("");
+
+  React.useEffect(() => {
+    localStorage.setItem("conversor_parent_subcats", JSON.stringify(parentSubcat));
+  }, [parentSubcat]);
 
   return (
     <div className="space-y-6 w-full pb-10">
@@ -114,6 +124,126 @@ export const CategoriesITab: React.FC<CategoriesITabProps> = ({
               </button>
             </span>
           ))}
+        </div>
+      </div>
+
+      {/* Criar Categorias Pai com Subcategoria */}
+      <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-5 space-y-4 shadow-xs">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
+            Criar Categorias Pai com Subcategoria
+          </h3>
+          <p className="text-[11px] text-[#64748B]">
+            Crie subcategorias para a categoria pai que está visível
+          </p>
+        </div>
+
+        <div className="space-y-3 pt-2">
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-semibold text-[#64748B] w-28 shrink-0">Categoria Pai:</span>
+            <select
+              value={selectedParentForSubcat}
+              onChange={(e) => setSelectedParentForSubcat(e.target.value)}
+              className="flex-1 bg-white border border-[#CBD5E1] rounded px-2.5 py-1.5 text-xs font-semibold text-[#1E293B] focus:outline-none focus:border-[#2563EB]"
+            >
+              <option value="">Selecionar categoria pai...</option>
+              {parentCategories.map((pc) => (
+                <option key={pc} value={pc}>{pc}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                if (selectedParentForSubcat && !parentCategories.includes(selectedParentForSubcat)) {
+                  const updated = [...parentCategories, selectedParentForSubcat];
+                  setParentCategories(updated);
+                  localStorage.setItem("conversor_parent_categories", JSON.stringify(updated));
+                }
+              }}
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Adicionar
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-semibold text-[#64748B] w-28 shrink-0">Subcategoria pai:</span>
+            <input
+              type="text"
+              placeholder="Nome da subcategoria pai..."
+              value={newSubcatName}
+              onChange={(e) => setNewSubcatName(e.target.value)}
+              className="flex-1 bg-white border border-[#CBD5E1] rounded px-2.5 py-1.5 text-xs font-semibold text-[#1E293B] focus:outline-none focus:border-[#2563EB]"
+            />
+            <button
+              onClick={() => {
+                if (!selectedParentForSubcat || !newSubcatName.trim()) return;
+                const subcats = [...(parentSubcat[selectedParentForSubcat] || [])];
+                if (!subcats.includes(newSubcatName.trim())) {
+                  subcats.push(newSubcatName.trim());
+                  setParentSubcat({
+                    ...parentSubcat,
+                    [selectedParentForSubcat]: subcats,
+                  });
+                }
+                setNewSubcatName("");
+              }}
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Adicionar
+            </button>
+          </div>
+
+          <div className="border border-[#CBD5E1] rounded bg-white h-32 overflow-y-auto p-2">
+            {selectedParentForSubcat
+              ? parentSubcat[selectedParentForSubcat]?.length > 0
+                ? parentSubcat[selectedParentForSubcat]!.map((sub) => (
+                    <div
+                      key={sub}
+                      className="flex items-center justify-between p-1 hover:bg-[#F8FAFC] rounded border border-transparent hover:border-gray-200"
+                    >
+                      <span className="text-xs text-[#1E293B] font-mono">
+                        {selectedParentForSubcat} &gt; {sub}
+                      </span>
+                      <button
+                        onClick={() => {
+                          const updated = parentSubcat[
+                            selectedParentForSubcat
+                          ]!.filter((s) => s !== sub);
+                          setParentSubcat({
+                            ...parentSubcat,
+                            [selectedParentForSubcat]: updated,
+                          });
+                        }}
+                        className="text-red-500 hover:text-red-700 text-xs font-bold px-2 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))
+                : (
+                  <span className="text-[#64748B] italic text-xs p-2 block">
+                    Nenhuma subcategoria pai criada para esta categoria.
+                  </span>
+                )
+              : (
+                <span className="text-[#64748B] italic text-xs p-2 block">
+                  Selecione uma categoria pai acima para ver suas subcategorias.
+                </span>
+              )}
+          </div>
+
+          <div>
+            <button
+              onClick={() => {
+                setSelectedParentForSubcat("");
+                setNewSubcatName("");
+                setParentSubcat({});
+              }}
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1.5 rounded text-xs font-bold cursor-pointer transition shadow-xs"
+            >
+              Remover
+            </button>
+          </div>
         </div>
       </div>
 
