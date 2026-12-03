@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 interface LicenseModalProps {
   isOpen: boolean;
@@ -101,7 +102,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
     }
   }
 
-  function handleGenerateDeviceCode() {
+  async function handleGenerateDeviceCode() {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     let code = "";
     for (let i = 0; i < 8; i++) {
@@ -120,9 +121,13 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
     }
 
     try {
-      window.open(targetUrl, "_blank");
-    } catch (e) {
-      console.warn("Não foi possível abrir o browser automaticamente:", e);
+      await openUrl(targetUrl);
+    } catch {
+      try {
+        window.open(targetUrl, "_blank");
+      } catch (e) {
+        console.warn("Não foi possível abrir o browser automaticamente:", e);
+      }
     }
   }
 

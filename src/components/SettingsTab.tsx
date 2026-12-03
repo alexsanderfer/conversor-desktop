@@ -1,4 +1,5 @@
 import React from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 interface SettingsTabProps {
   appLanguage: string;
@@ -43,6 +44,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   handleCheckForUpdatesManual,
   t,
 }) => {
+  async function openExternal(url: string) {
+    try {
+      await openUrl(url);
+    } catch {
+      window.open(url, "_blank");
+    }
+  }
+
   return (
     <div className="space-y-6 w-full pb-10">
       <div className="flex items-center justify-between border-b border-[#CBD5E1] pb-4">
@@ -77,7 +86,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <span>{isLicensed ? "✓" : "→]"}</span> {isLicensed ? `Licenciado (${licenseTier}) — ${licenseInfo}` : t("signInLicense")}
               </button>
               <button
-                onClick={() => window.open("https://qaazukvxafrwsidiguuo.supabase.co", "_blank")}
+                onClick={() => openExternal("https://qaazukvxafrwsidiguuo.supabase.co")}
                 className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>⚡</span> {t("upgradePro")}
@@ -176,7 +185,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[#64748B]">WhatsApp: +351 923 337 992</span>
                   <button
-                    onClick={() => window.open("https://wa.me/351923337992", "_blank")}
+                    onClick={() => openExternal("https://wa.me/351923337992")}
                     className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
                     title="Abrir WhatsApp"
                   >
@@ -191,7 +200,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[#64748B]">WhatsApp: +351 914 321 860</span>
                   <button
-                    onClick={() => window.open("https://wa.me/351914321860", "_blank")}
+                    onClick={() => openExternal("https://wa.me/351914321860")}
                     className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
                     title="Abrir WhatsApp"
                   >

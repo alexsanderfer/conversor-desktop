@@ -113,8 +113,20 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-1.5 border-b border-[#CBD5E1] pb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-[#2563EB] font-bold text-sm">v0.6.33</span>
+                <span className="text-[#2563EB] font-bold text-sm">v0.6.34</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
+              </div>
+              <span className="text-[#64748B] text-[11px]">2026-12-03</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1 text-[#334155]">
+              <li>Integração robusta com `@tauri-apps/plugin-opener` para abertura correta de links externos (WhatsApp e Portal ShopSync).</li>
+              <li>Aprimoramento do fluxo de auto-atualização para garantir a reabertura automática da aplicação após a instalação.</li>
+            </ul>
+          </div>
+          <div className="space-y-1.5 border-b border-[#CBD5E1] pb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-[#64748B] font-bold text-sm">v0.6.33</span>
               </div>
               <span className="text-[#64748B] text-[11px]">2026-12-03</span>
             </div>

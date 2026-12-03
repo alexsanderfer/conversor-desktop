@@ -307,10 +307,16 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
     let installer_path = temp_dir.join("conversor_setup.exe");
     std::fs::write(&installer_path, buffer).map_err(|e| e.to_string())?;
 
-    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
-    let app_exe = std::path::Path::new(&local_app_data)
-        .join("CsvFast - File Converter")
-        .join("conversor-tauri.exe");
+    let app_exe = std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|_| {
+            let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+            std::path::Path::new(&local_app_data)
+                .join("CsvFast - File Converter")
+                .join("conversor-tauri.exe")
+                .to_string_lossy()
+                .to_string()
+        });
 
     let bat_path = temp_dir.join("update_and_restart.bat");
     let bat_content = format!(
@@ -321,10 +327,10 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
              timeout /t 1 /nobreak >nul\r\n\
              goto wait_install\r\n\
          )\r\n\
-         timeout /t 1 /nobreak >nul\r\n\
+         timeout /t 2 /nobreak >nul\r\n\
          start \"\" \"{}\"\r\n\
          exit\r\n",
-        app_exe.display()
+        app_exe
     );
     std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
 
