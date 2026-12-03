@@ -356,9 +356,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let cfg = config::load_config();
-            if cfg.settings.start_maximized {
-                if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_webview_window("main") {
+                if cfg.settings.start_maximized {
                     let _ = window.maximize();
+                } else {
+                    let _ = window.unmaximize();
                 }
             }
             Ok(())
