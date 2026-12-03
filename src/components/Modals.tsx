@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { MAPPING_FIELDS } from "../i18n";
 
 interface MappingModalProps {
@@ -31,7 +31,7 @@ export const MappingModal: React.FC<MappingModalProps> = ({
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
         <div className="bg-[#1E3A8A] text-white px-6 py-3 flex items-center justify-between rounded-t-lg">
           <h3 className="text-sm font-bold">Mapear Campos — {activeProfile}</h3>
-          <button onClick={onClose} className="text-white hover:text-gray-200 font-bold text-base">×</button>
+          <button onClick={onClose} className="text-white hover:text-gray-200 font-bold text-base cursor-pointer">×</button>
         </div>
         <div className="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
           <p className="text-[#64748B]">
@@ -42,7 +42,7 @@ export const MappingModal: React.FC<MappingModalProps> = ({
           <div className="flex justify-end">
             <button
               onClick={onAutoDetect}
-              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-1 rounded text-xs font-bold transition"
+              className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-1 rounded text-xs font-bold transition cursor-pointer"
             >
               {t("autoDetect")}
             </button>
@@ -65,19 +65,19 @@ export const MappingModal: React.FC<MappingModalProps> = ({
         <div className="bg-[#F1F5F9] border-t border-[#CBD5E1] px-6 py-3 flex items-center justify-end gap-3 rounded-b-lg">
           <button
             onClick={onRestoreDefault}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition"
+            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition cursor-pointer"
           >
             {t("restoreDefault")}
           </button>
           <button
             onClick={onClose}
-            className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition"
+            className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition cursor-pointer"
           >
             {t("cancel")}
           </button>
           <button
             onClick={onSave}
-            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
+            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition cursor-pointer"
           >
             {t("save")}
           </button>
@@ -94,6 +94,7 @@ interface ChangelogModalProps {
 }
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose, t }) => {
+  const [showOlderUpdates, setShowOlderUpdates] = useState(false);
   if (!isOpen) return null;
 
   return (
@@ -103,7 +104,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <h3 className="text-base font-bold text-white">{t("changelogTitle")}</h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white font-bold text-lg w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#1E222B] transition"
+            className="text-gray-400 hover:text-white font-bold text-lg w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#1E222B] transition cursor-pointer"
           >
             ✕
           </button>
@@ -112,19 +113,20 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-red-500 font-bold text-sm">v0.6.31</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.32</span>
                 <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-03</span>
             </div>
             <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção na listagem de categorias únicas e subcategorias (agora preservando hierarquias completas no seletor do Mapeamento Individual).</li>
+              <li>Implementação do sistema de ocultar/mostrar atualizações anteriores no Changelog, em paridade com o design solicitado.</li>
+              <li>Correção na listagem de categorias únicas e subcategorias (preservando hierarquias completas).</li>
             </ul>
           </div>
           <div className="space-y-2 border-b border-[#2A2E39] pb-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.30</span>
+                <span className="text-red-500 font-bold text-sm">v0.6.30</span>
               </div>
               <span className="text-gray-400 text-[11px]">2026-12-02</span>
             </div>
@@ -132,140 +134,145 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose,
               <li>Remoção do prefixo SKU padrão "VIP-", permitindo configurações personalizadas vazias e persistência correta por fornecedor.</li>
             </ul>
           </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.29</span>
+
+          {showOlderUpdates && (
+            <>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.29</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Correção no motor de conversão backend (Rust): suporte a colunas de referência como 'referencia' (além de ref, sku, codigo) evitando SKUs fixos em "VIP-000", e leitura correta das colunas reais de categoria do CSV ('categoria', 'subcategoria', 'familia_principal') em vez de classificação genérica.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção no motor de conversão backend (Rust): suporte a colunas de referência como 'referencia' (além de ref, sku, codigo) evitando SKUs fixos em "VIP-000", e leitura correta das colunas reais de categoria do CSV ('categoria', 'subcategoria', 'familia_principal') em vez de classificação genérica.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.28</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.28</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Parser CSV consciente de aspas.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Parser CSV consciente de aspas.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.27</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.27</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Resolução dinâmica de colunas do CSV.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Resolução dinâmica de colunas do CSV.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.26</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.26</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Correção na auto-deteção e busca de colunas no preview.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção na auto-deteção e busca de colunas no preview.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.25</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.25</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Implementação completa do sistema de gestão de licenças e contas (LicenseModal) em paridade com o projeto Python original.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Implementação completa do sistema de gestão de licenças e contas (LicenseModal) em paridade com o projeto Python original.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.24</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.24</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Preparação da infraestrutura de build para Tauri v2.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Preparação da infraestrutura de build para Tauri v2.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.23</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.23</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Correção na auto-deteção de mapeamento de campos: prioriza nomes corretos das colunas (familia_principal) em vez de IDs numéricos (familia).</li>
+                  <li>Aprimoramento do tratamento e limpeza de strings de categorias e subcategorias.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Correção na auto-deteção de mapeamento de campos: prioriza nomes corretos das colunas (familia_principal) em vez de IDs numéricos (familia).</li>
-              <li>Aprimoramento do tratamento e limpeza de strings de categorias e subcategorias.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.22</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.22</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Refatoração e modularização completa da arquitetura frontend: todos os separadores da aplicação foram isolados em componentes dedicados sob src/components/.</li>
+                  <li>Aprimoramento da manutenibilidade, separação de responsabilidades e clareza do código.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Refatoração e modularização completa da arquitetura frontend: todos os separadores da aplicação foram isolados em componentes dedicados sob src/components/.</li>
-              <li>Aprimoramento da manutenibilidade, separação de responsabilidades e clareza do código.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.21</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.21</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Remoção da menção ao UploadHaven no cartão Sobre e atualização para o subtexto oficial do sistema de conversão.</li>
+                  <li>Ajustes de usabilidade e refinamento no layout da aba Definições.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Remoção da menção ao UploadHaven no cartão Sobre e atualização para o subtexto oficial do sistema de conversão.</li>
-              <li>Ajustes de usabilidade e refinamento no layout da aba Definições.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.20</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.20</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Refatoração completa do layout da aba Definições (Settings) com grid responsivo de 2 colunas para melhor aproveitamento do espaço em ecrãs amplos.</li>
+                  <li>Correções de usabilidade e otimizações gerais na interface.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-02</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Refatoração completa do layout da aba Definições (Settings) com grid responsivo de 2 colunas para melhor aproveitamento do espaço em ecrãs amplos.</li>
-              <li>Correções de usabilidade e otimizações gerais na interface.</li>
-            </ul>
-          </div>
-          <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-400 font-bold text-sm">v0.6.19</span>
+              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-bold text-sm">v0.6.19</span>
+                  </div>
+                  <span className="text-gray-400 text-[11px]">2026-12-01</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+                  <li>Migração completa e de alta performance da aplicação para Rust nativo e Tauri v2 com interface React 19.</li>
+                  <li>Suporte a múltiplos perfis de fornecedores com armazenamento em storage local persistente.</li>
+                  <li>Mapeamento de categorias e prefixo SKU dinâmicos por fornecedor.</li>
+                </ul>
               </div>
-              <span className="text-gray-400 text-[11px]">2026-12-01</span>
-            </div>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-              <li>Migração completa e de alta performance da aplicação para Rust nativo e Tauri v2 com interface React 19.</li>
-              <li>Suporte a múltiplos perfis de fornecedores com armazenamento em storage local persistente.</li>
-              <li>Mapeamento de categorias e prefixo SKU dinâmicos por fornecedor.</li>
-            </ul>
-          </div>
+            </>
+          )}
         </div>
         <div className="p-4 bg-[#181B22] border-t border-[#2A2E39] flex justify-center">
           <button
-            onClick={() => alert("Não há atualizações anteriores no momento.")}
-            className="w-full bg-[#1E222B] hover:bg-[#2A2E39] text-gray-200 py-2.5 rounded-lg text-xs font-semibold transition border border-[#2A2E39]"
+            onClick={() => setShowOlderUpdates(!showOlderUpdates)}
+            className="w-full bg-[#1E222B] hover:bg-[#2A2E39] text-gray-200 py-2.5 rounded-lg text-xs font-semibold transition border border-[#2A2E39] cursor-pointer"
           >
-            {t("showOlder")}
+            {showOlderUpdates ? "Hide older updates" : "Show older updates"}
           </button>
         </div>
       </div>
