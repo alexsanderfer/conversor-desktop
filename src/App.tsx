@@ -870,7 +870,10 @@ export default function App() {
       const sub = r["subcategoria"] || r["sub_familia"] || r["sub_sub_familia"] || "";
       if (cat) {
         uniqueCategoriesSet.add(cat);
-        if (sub) uniqueSubCategoriesSet.add(sub);
+        if (sub) {
+          uniqueCategoriesSet.add(`${cat} > ${sub}`);
+          uniqueSubCategoriesSet.add(sub);
+        }
       }
     });
   }
