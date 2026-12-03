@@ -86,7 +86,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <span>{isLicensed ? "✓" : "→]"}</span> {isLicensed ? `Licenciado (${licenseTier}) — ${licenseInfo}` : t("signInLicense")}
               </button>
               <button
-                onClick={() => openExternal("https://qaazukvxafrwsidiguuo.supabase.co")}
+                onClick={() => openExternal("https://shopsyncpt.vercel.app/pt-BR/subscription")}
                 className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>⚡</span> {t("upgradePro")}
@@ -181,30 +181,38 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <div>
                 <h4 className="font-bold text-[#1E3A8A]">{t("developer")}</h4>
                 <p className="font-semibold text-[#1E293B] mt-0.5">Alexsander Fernandes</p>
-                <p className="text-[#2563EB] hover:underline cursor-pointer">afgouveia90@gmail.com</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[#64748B]">WhatsApp: +351 923 337 992</span>
+                <p
+                  onClick={() => openExternal("mailto:afgouveia90@gmail.com")}
+                  className="text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  afgouveia90@gmail.com
+                </p>
+                <div className="mt-1">
                   <button
                     onClick={() => openExternal("https://wa.me/351923337992")}
-                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
+                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2.5 py-1 rounded text-[10px] font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
                     title="Abrir WhatsApp"
                   >
-                    💬 WhatsApp
+                    <span>💬</span> WhatsApp: +351 923 337 992
                   </button>
                 </div>
               </div>
               <div>
                 <h4 className="font-bold text-[#1E3A8A]">{t("authorizedReseller")}</h4>
                 <p className="font-semibold text-[#1E293B] mt-0.5">Miguel Meireles</p>
-                <p className="text-[#2563EB] hover:underline cursor-pointer">inforgreen.recondicionados@gmail.com</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[#64748B]">WhatsApp: +351 914 321 860</span>
+                <p
+                  onClick={() => openExternal("mailto:inforgreen.recondicionados@gmail.com")}
+                  className="text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  inforgreen.recondicionados@gmail.com
+                </p>
+                <div className="mt-1">
                   <button
                     onClick={() => openExternal("https://wa.me/351914321860")}
-                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition shadow-2xs cursor-pointer"
+                    className="bg-[#25D366] hover:bg-[#20BA5A] text-white px-2.5 py-1 rounded text-[10px] font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
                     title="Abrir WhatsApp"
                   >
-                    💬 WhatsApp
+                    <span>💬</span> WhatsApp: +351 914 321 860
                   </button>
                 </div>
               </div>
@@ -212,8 +220,24 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
             <div className="pt-2 text-xs">
               <h4 className="font-bold text-[#1E3A8A]">{t("contact")}</h4>
-              <p className="text-[#1E293B] mt-0.5"><strong>{t("supportEmail")}</strong> afgouveia90@gmail.com</p>
-              <p className="text-[#1E293B]"><strong>{t("salesEmail")}</strong> inforgreen.recondicionados@gmail.com</p>
+              <p className="text-[#1E293B] mt-0.5">
+                <strong>{t("supportEmail")}</strong>{" "}
+                <span
+                  onClick={() => openExternal("mailto:afgouveia90@gmail.com")}
+                  className="text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  afgouveia90@gmail.com
+                </span>
+              </p>
+              <p className="text-[#1E293B]">
+                <strong>{t("salesEmail")}</strong>{" "}
+                <span
+                  onClick={() => openExternal("mailto:inforgreen.recondicionados@gmail.com")}
+                  className="text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  inforgreen.recondicionados@gmail.com
+                </span>
+              </p>
             </div>
 
             <div className="pt-3 border-t border-[#CBD5E1] flex items-center justify-between">

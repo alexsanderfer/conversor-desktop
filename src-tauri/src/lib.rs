@@ -309,39 +309,18 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
 
     let app_exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_else(|_| {
-            let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
-            std::path::Path::new(&local_app_data)
-                .join("CsvFast - File Converter")
-                .join("conversor-tauri.exe")
-                .to_string_lossy()
-                .to_string()
-        });
+        .unwrap_or_default();
 
-    let bat_path = temp_dir.join("update_and_restart.bat");
-    let bat_content = format!(
-        "@echo off\r\n\
-         :wait_install\r\n\
-         tasklist /fi \"imagename eq conversor_setup.exe\" 2>nul | find /i \"conversor_setup.exe\" >nul\r\n\
-         if not errorlevel 1 (\r\n\
-             timeout /t 1 /nobreak >nul\r\n\
-             goto wait_install\r\n\
-         )\r\n\
-         timeout /t 2 /nobreak >nul\r\n\
-         start \"\" \"{}\"\r\n\
-         exit\r\n",
+    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let installed_exe_path = std::path::Path::new(&local_app_data)
+        .join("CsvFast - File Converter")
+        .join("conversor-tauri.exe");
+
+    let target_exe = if installed_exe_path.exists() {
+        installed_exe_path.to_string_lossy().to_string()
+    } else {
         app_exe
-    );
-    std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
-
-    let mut bat_cmd = std::process::Command::new("cmd");
-    bat_cmd.args(&["/c", &bat_path.to_string_lossy()]);
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        bat_cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    }
-    let _ = bat_cmd.spawn();
+    };
 
     let mut inst_cmd = std::process::Command::new(&installer_path);
     inst_cmd.arg("/S");
@@ -350,7 +329,16 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
         use std::os::windows::process::CommandExt;
         inst_cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
-    let _ = inst_cmd.spawn();
+
+    std::thread::spawn(move || {
+        if let Ok(mut child) = inst_cmd.spawn() {
+            let _ = child.wait();
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if !target_exe.is_empty() {
+                let _ = std::process::Command::new(&target_exe).spawn();
+            }
+        }
+    });
 
     std::process::exit(0);
 }

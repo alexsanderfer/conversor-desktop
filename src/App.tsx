@@ -189,6 +189,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (startMaximized) {
+      import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+        getCurrentWindow().maximize().catch(() => {});
+      }).catch(() => {});
+    }
+  }, [startMaximized]);
+
+  useEffect(() => {
     async function initVersion() {
       let currentAppVer = "v0.6.29";
       try {
@@ -354,7 +362,7 @@ export default function App() {
       }
       return {
         active_profile: activeProfile,
-        profiles: { [activeProfile]: { sku_prefix: "VIP-" } },
+        profiles: { [activeProfile]: { sku_prefix: "" } },
         settings: {
           profit_margin: 1.4,
           profit_percentage: 40.0,
@@ -677,7 +685,7 @@ export default function App() {
         const rawStock = row[stockCol] || row["stock"] || "0";
         const qty = parseInt(rawStock, 10) || 0;
         const status = qty > 0 ? "available" : "not-available";
-        const currentPrefix = skuPrefixes[activeProfile] || "VIP-";
+        const currentPrefix = skuPrefixes[activeProfile] || "";
         const sku = currentPrefix && !rawRef.startsWith(currentPrefix) ? `${currentPrefix}${rawRef}` : rawRef;
 
         const getRowVal = (keys: string[]) => {
