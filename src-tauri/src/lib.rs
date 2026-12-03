@@ -353,6 +353,15 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let cfg = config::load_config();
+            if cfg.settings.start_maximized {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.maximize();
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_csv_preview,
             convert_csv_preview,

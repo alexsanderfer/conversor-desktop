@@ -11,6 +11,12 @@ pub struct AppSettings {
     pub shipping_cost: f64,
     pub price_formula: String,
     pub language: String,
+    #[serde(default = "default_true")]
+    pub start_maximized: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -38,6 +44,7 @@ impl Default for AppConfig {
                 shipping_cost: 0.0,
                 price_formula: "vat_then_profit".to_string(),
                 language: "pt-PT".to_string(),
+                start_maximized: true,
             },
         }
     }

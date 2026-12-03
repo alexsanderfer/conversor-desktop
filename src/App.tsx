@@ -411,6 +411,9 @@ export default function App() {
           if (cfg.settings.language) {
             setAppLanguage(cfg.settings.language);
           }
+          if ((cfg.settings as any).start_maximized !== undefined) {
+            setStartMaximized((cfg.settings as any).start_maximized);
+          }
         }
       }
       const savedRules = localStorage.getItem("conversor_category_rules");
@@ -495,7 +498,8 @@ export default function App() {
           shipping_cost: 0.0,
           price_formula: calcSequence,
           language: appLanguage,
-        }
+          start_maximized: startMaximized,
+        } as any
       };
 
       await safeInvoke("save_app_config", { cfg: updatedCfg });
