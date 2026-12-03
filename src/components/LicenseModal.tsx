@@ -13,16 +13,11 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
   onLicenseSuccess,
   t,
 }) => {
-  const [method, setMethod] = useState<"account" | "device" | "code" | "admin">("account");
+  const [method, setMethod] = useState<"account" | "device" | "code">("account");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [deviceCode, setDeviceCode] = useState("");
   const [activationKey, setActivationKey] = useState("");
-
-  // Admin generator state
-  const [adminClientName, setAdminClientName] = useState("");
-  const [adminDays, setAdminDays] = useState("365");
-  const [generatedKeyOutput, setGeneratedKeyOutput] = useState("");
 
   const [statusText, setStatusText] = useState("");
   const [statusColor, setStatusColor] = useState("#64748B");
@@ -124,7 +119,6 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
       setStatusColor("#2563EB");
     }
 
-    // Abrir o website do portal ShopSync automaticamente
     try {
       window.open(targetUrl, "_blank");
     } catch (e) {
@@ -187,51 +181,20 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
     }
   }
 
-  function handleAdminGenerateKey() {
-    if (!adminClientName.trim()) {
-      setStatusText("Insira o nome do cliente licenciado.");
-      setStatusColor("#DC2626");
-      return;
-    }
-    const days = parseInt(adminDays, 10) || 365;
-    const issuedDate = new Date();
-    const expiresDate = new Date();
-    expiresDate.setDate(issuedDate.getDate() + days);
-
-    const payload = {
-      licensee: adminClientName.trim(),
-      issued: issuedDate.toISOString(),
-      expires: expiresDate.toISOString(),
-      tier: "Pro",
-      signature: "sig_" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
-    };
-
-    const jsonStr = JSON.stringify(payload, null, 2);
-    setGeneratedKeyOutput(jsonStr);
-    try {
-      navigator.clipboard.writeText(jsonStr);
-      setStatusText("Chave de ativação gerada e copiada para a área de transferência!");
-      setStatusColor("#16A34A");
-    } catch {
-      setStatusText("Chave de ativação gerada com sucesso.");
-      setStatusColor("#2563EB");
-    }
-  }
-
   return (
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden border border-[#CBD5E1]">
-        <div className="bg-[#1E3A8A] text-white px-6 py-4 flex items-center justify-between">
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg flex flex-col overflow-hidden border border-[#CBD5E1]">
+        <div className="bg-[#1E3A8A] text-white px-6 py-3 flex items-center justify-between rounded-t-lg">
           <h3 className="text-sm font-bold">Ativação de Licença e Conta — CsvFast</h3>
-          <button onClick={onClose} className="text-white hover:text-gray-200 font-bold text-lg cursor-pointer">×</button>
+          <button onClick={onClose} className="text-white hover:text-gray-200 font-bold text-base cursor-pointer">×</button>
         </div>
 
         <div className="p-6 space-y-4 text-xs flex-1">
           <p className="text-[#64748B]">
-            Escolha o método de ativação ou painel do administrador:
+            Escolha o método de ativação da sua licença:
           </p>
 
-          <div className="flex flex-wrap gap-3 border-b border-[#CBD5E1] pb-3">
+          <div className="flex flex-wrap gap-4 border-b border-[#CBD5E1] pb-3">
             <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
               <input
                 type="radio"
@@ -261,16 +224,6 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                 className="w-4 h-4 text-[#2563EB]"
               />
               <span>Ativar Chave</span>
-            </label>
-            <label className="flex items-center gap-1.5 font-semibold cursor-pointer text-[#1E3A8A]">
-              <input
-                type="radio"
-                name="lic_method"
-                checked={method === "admin"}
-                onChange={() => setMethod("admin")}
-                className="w-4 h-4 text-[#2563EB]"
-              />
-              <span>⚙️ Gerar Chave (Admin)</span>
             </label>
           </div>
 
@@ -382,65 +335,6 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                   className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-2 rounded text-xs font-bold transition cursor-pointer shadow-xs"
                 >
                   Ativar Chave
-                </button>
-              </div>
-            </div>
-          )}
-
-          {method === "admin" && (
-            <div className="space-y-3">
-              <p className="text-[11px] text-[#64748B]">
-                Painel do Administrador: Preencha os dados do cliente para gerar uma chave de ativação assinada (.lic).
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-[#1E293B] mb-1">Nome do Cliente (Licensee):</label>
-                  <input
-                    type="text"
-                    value={adminClientName}
-                    onChange={(e) => setAdminClientName(e.target.value)}
-                    placeholder="Nome da Loja / Cliente..."
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded px-3 py-1.5 text-xs text-[#1E293B]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-[#1E293B] mb-1">Validade (Dias):</label>
-                  <input
-                    type="text"
-                    value={adminDays}
-                    onChange={(e) => setAdminDays(e.target.value)}
-                    placeholder="365 (ou 3650 para vitalício)"
-                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-mono text-[#1E293B]"
-                  />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleAdminGenerateKey}
-                className="w-full bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white py-2 rounded text-xs font-bold transition cursor-pointer shadow-xs"
-              >
-                Gerar e Copiar Chave de Ativação
-              </button>
-
-              {generatedKeyOutput && (
-                <div className="space-y-1 pt-1">
-                  <label className="block font-semibold text-[#1E293B]">Chave Gerada (Copie e envie ao cliente):</label>
-                  <textarea
-                    value={generatedKeyOutput}
-                    readOnly
-                    rows={3}
-                    className="w-full bg-slate-100 border border-[#CBD5E1] rounded p-2 text-[10px] font-mono text-[#1E293B]"
-                  />
-                </div>
-              )}
-
-              <div className="flex justify-end pt-1">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition cursor-pointer"
-                >
-                  Fechar
                 </button>
               </div>
             </div>
