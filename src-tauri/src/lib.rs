@@ -308,13 +308,20 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
     let installer_path = temp_dir.join("conversor_setup.exe");
     std::fs::write(&installer_path, buffer).map_err(|e| e.to_string())?;
 
+    let current_exe = std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+
     let bat_path = temp_dir.join("update.bat");
     let bat_content = format!(
         "@echo off\r\n\
         timeout /t 3 /nobreak > nul\r\n\
+        \"{}\" /S\r\n\
+        timeout /t 3 /nobreak > nul\r\n\
         start \"\" \"{}\"\r\n\
         del \"{}\"\r\n",
         installer_path.display(),
+        current_exe,
         bat_path.display()
     );
     std::fs::write(&bat_path, bat_content).map_err(|e| e.to_string())?;
