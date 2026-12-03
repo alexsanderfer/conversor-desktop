@@ -231,7 +231,7 @@ export default function App() {
               }
               if (compResult < 0) {
                 const assets = data.assets || [];
-                const setupAsset = assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
+                const setupAsset = assets.find((a: any) => a.name && a.name === "conversor-tauri.exe") || assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
                 if (setupAsset) {
                   setAvailableUpdateVersion(remoteTag);
                   setUpdateDownloadUrl(setupAsset.browser_download_url);
@@ -276,7 +276,7 @@ export default function App() {
 
       if (compResult < 0) {
         const assets = data.assets || [];
-        const setupAsset = assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
+        const setupAsset = assets.find((a: any) => a.name && a.name === "conversor-tauri.exe") || assets.find((a: any) => a.name && (a.name.includes("-setup.exe") || a.name.endsWith(".exe")));
 
         if (!setupAsset) {
           alert(`Nova versão ${remoteVersion} disponível, mas o instalador não foi encontrado nos assets.`);
