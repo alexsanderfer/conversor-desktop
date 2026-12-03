@@ -315,8 +315,10 @@ async fn download_and_run_installer(app: tauri::AppHandle, url: String) -> Resul
     let bat_path = temp_dir.join("update.bat");
     let bat_content = format!(
         "@echo off\r\n\
-        timeout /t 2 /nobreak > nul\r\n\
-        move /y \"{}\" \"{}\"\r\n\
+        :loop\r\n\
+        timeout /t 1 /nobreak > nul\r\n\
+        move /y \"{}\" \"{}\" > nul 2>&1\r\n\
+        if errorlevel 1 goto loop\r\n\
         start \"\" \"{}\"\r\n\
         del \"{}\"\r\n",
         new_exe_path.display(),
