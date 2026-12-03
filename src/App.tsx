@@ -395,7 +395,9 @@ export default function App() {
         const mappingsMap: Record<string, Record<string, string>> = {};
         for (const [pName, pData] of Object.entries(cfg.profiles)) {
           prefixesMap[pName] = (pData && pData["sku_prefix"]) || "";
-          mappingsMap[pName] = pData || {};
+          const pMap = { ...(pData || {}) };
+          delete pMap["sku_prefix"];
+          mappingsMap[pName] = pMap;
         }
         setSkuPrefixes(prefixesMap);
         setFieldMappings(mappingsMap);
@@ -475,11 +477,12 @@ export default function App() {
       const profilesMap = currentCfg.profiles || {};
       profiles.forEach(p => {
         if (!profilesMap[p]) profilesMap[p] = {};
-        profilesMap[p]["sku_prefix"] = skuPrefixes[p] || "";
-        const pMap = fieldMappings[p] || {};
+        const pMap = { ...(fieldMappings[p] || {}) };
+        delete pMap["sku_prefix"];
         for (const [k, v] of Object.entries(pMap)) {
           profilesMap[p][k] = v;
         }
+        profilesMap[p]["sku_prefix"] = skuPrefixes[p] || "";
       });
 
       const updatedCfg: AppConfig = {
