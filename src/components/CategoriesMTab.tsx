@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MassiveRule, PreviewData } from "../types";
+import { MassiveRule, PreviewData, MappingType } from "../types";
 
 interface CategoriesMTabProps {
   activeProfile: string;
@@ -29,7 +29,7 @@ export const CategoriesMTab: React.FC<CategoriesMTabProps> = ({
   const [massiveDesc, setMassiveDesc] = useState("");
   const [massiveParent, setMassiveParent] = useState("");
   const [selectedMassiveSources, setSelectedMassiveSources] = useState<string[]>([]);
-  const [massiveMode, setMassiveMode] = useState<number>(2);
+  const [massiveMode, setMassiveMode] = useState<MappingType>(2);
 
   return (
     <div className="space-y-6 w-full pb-10">
@@ -96,7 +96,7 @@ export const CategoriesMTab: React.FC<CategoriesMTabProps> = ({
             <label className="block text-[11px] font-semibold text-[#64748B] mb-1">Modo de Mapeamento:</label>
             <select
               value={massiveMode}
-              onChange={(e) => setMassiveMode(parseInt(e.target.value, 10))}
+              onChange={(e) => setMassiveMode(parseInt(e.target.value, 10) as MappingType)}
               className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
             >
               <option value={2}>Modo 2 (Apenas Pai + Sub)</option>

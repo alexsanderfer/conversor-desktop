@@ -36,7 +36,7 @@ export interface MassiveRule {
   source_categories: string[];
   parent_category: string;
   priority: number;
-  mapping_mode: number;
+  mapping_mode: MappingType;
 }
 
 export interface HighlightRule {
@@ -51,4 +51,25 @@ export interface BrandRule {
   subcategory: string;
   parent_category: string;
   priority: number;
+}
+
+export interface ParentSubcatRule {
+  parent_category: string;
+  subcategory: string;
+}
+
+export type MappingType = 1 | 2 | 3 | 4;
+
+export type ConversionMode =
+  | "all"
+  | "categorias_i"
+  | "categorias_m"
+  | "destaques"
+  | "marcas";
+
+export interface ConversionConfig {
+  mode: ConversionMode;
+  input_path: string;
+  exclude_unavailable: boolean;
+  filter_mapped_only: boolean;
 }
