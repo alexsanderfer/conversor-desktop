@@ -137,6 +137,10 @@ export default function App() {
 
   // Categorias I State
   const [parentCategories, setParentCategories] = useState<string[]>([]);
+  const [parentSubcat, setParentSubcat] = useState<Record<string, string[]>>(() => {
+    const saved = localStorage.getItem("conversor_parent_subcats");
+    return saved ? JSON.parse(saved) : {};
+  });
   const [categoryRules, setCategoryRules] = useState<string[]>([]);
   const [categorySearch] = useState("");
 
@@ -449,6 +453,10 @@ export default function App() {
       if (savedParents) {
         try { setParentCategories(JSON.parse(savedParents)); } catch {}
       }
+      const savedParentSubcats = localStorage.getItem("conversor_parent_subcats");
+      if (savedParentSubcats) {
+        try { setParentSubcat(JSON.parse(savedParentSubcats)); } catch {}
+      }
       const savedLicense = localStorage.getItem("conversor_license_state");
       if (savedLicense) {
         try {
@@ -509,6 +517,7 @@ export default function App() {
       localStorage.setItem("conversor_brand_rules", JSON.stringify(brandRules));
       localStorage.setItem("conversor_brand_parent_categories", JSON.stringify(brandParentCategories));
       localStorage.setItem("conversor_parent_categories", JSON.stringify(parentCategories));
+      localStorage.setItem("conversor_parent_subcats", JSON.stringify(parentSubcat));
       localStorage.setItem("conversor_license_state", JSON.stringify({ isLicensed, tier: licenseTier, info: licenseInfo }));
       localStorage.setItem("conversor_app_extra_settings", JSON.stringify({ auto_check: autoCheckUpdates, maximized: startMaximized, dest_folder: destFolder }));
       alert(t("savedSuccess"));
@@ -554,11 +563,13 @@ export default function App() {
     }
   }
 
-  function applyCategoryRules(catSource: string, subCatSource: string = "", productName: string = "", brandSource: string = ""): string {
+  function applyCategoryRules(catSource: string, subCatSource: string = "", productName: string = "", brandSource: string = "", subSubCatSource: string = ""): string {
     const rawCat = (catSource || "").trim();
     const rawSub = (subCatSource || "").trim();
+    const rawSubSub = (subSubCatSource || "").trim();
     const cleanCat = rawCat.toLowerCase();
     const cleanSub = rawSub.toLowerCase();
+    const cleanSubSub = rawSubSub.toLowerCase();
     const cleanName = (productName || "").trim().toLowerCase();
     const cleanBrand = (brandSource || "").trim().toLowerCase();
     const fullHierarchy = `${cleanCat} > ${cleanSub}`.trim();
@@ -600,7 +611,7 @@ export default function App() {
     }
 
     for (const rule of categoryRules) {
-      const matchType = rule.match(/^(M[123]): \[(.*?)\] -> \[(.*?)\]/);
+      const matchType = rule.match(/^(M[1234]): \[(.*?)\] -> \[(.*?)\]/);
       if (matchType) {
         const mode = matchType[1];
         const targetKey = matchType[2].trim().toLowerCase();
@@ -624,6 +635,17 @@ export default function App() {
           return paths.join(",");
         } else if (mode === "M3" && cleanSub === targetKey) {
           const parts = [parentName, rawSub];
+          const paths = [];
+          for (let i = 1; i <= parts.length; i++) {
+            paths.push(parts.slice(0, i).join("/"));
+          }
+          return paths.join(",");
+        } else if (mode === "M4" && (cleanSubSub === targetKey || cleanSub === targetKey)) {
+          const parts = parentName.includes(">")
+            ? parentName.split(">").map(s => s.trim())
+            : [parentName];
+          const subSubVal = rawSubSub || rawSub;
+          if (subSubVal) parts.push(subSubVal);
           const paths = [];
           for (let i = 1; i <= parts.length; i++) {
             paths.push(parts.slice(0, i).join("/"));
@@ -667,6 +689,7 @@ export default function App() {
         const stockCol = findHeader("stock", ["stock", "quantidade", "qtd"]);
         const catCol = findHeader("familia_principal", ["familia_principal", "categoria", "category", "familia"]);
         const subCatCol = findHeader("sub_familia", ["sub_familia", "subcategoria", "sub"]);
+        const subSubCatCol = findHeader("sub_sub_familia", ["sub_sub_familia", "sub_subcategoria"]);
         const brandCol = findHeader("marca", ["marca", "brand"]);
 
         const rawRef = row[refCol] || row["referencia"] || row["codigo"] || row["sku"] || Object.values(row)[0] || "000";
@@ -727,7 +750,13 @@ export default function App() {
           "subcategoria",
           "sub"
         ]);
-        const assignedCategory = applyCategoryRules(catSource, subCatSource, name, brand);
+        const subSubCatSource = getRowVal([
+          subSubCatCol,
+          mapping["sub_sub_familia"] || "",
+          "sub_sub_familia",
+          "sub_subcategoria"
+        ]);
+        const assignedCategory = applyCategoryRules(catSource, subCatSource, name, brand, subSubCatSource);
 
         return {
           "SKU": sku,
@@ -879,21 +908,27 @@ export default function App() {
 
   const uniqueCategoriesSet = new Set<string>();
   const uniqueSubCategoriesSet = new Set<string>();
+  const uniqueSubSubCategoriesSet = new Set<string>();
   if (previewData) {
     previewData.rows.forEach(r => {
       const cat = r["categoria"] || r["category"] || r["familia_principal"] || "";
-      const sub = r["subcategoria"] || r["sub_familia"] || r["sub_sub_familia"] || "";
+      const sub = r["subcategoria"] || r["sub_familia"] || "";
+      const subSub = r["sub_sub_familia"] || r["sub_subcategoria"] || "";
       if (cat) {
         uniqueCategoriesSet.add(cat);
         if (sub) {
           uniqueCategoriesSet.add(`${cat} > ${sub}`);
           uniqueSubCategoriesSet.add(sub);
         }
+        if (subSub) {
+          uniqueSubSubCategoriesSet.add(subSub);
+        }
       }
     });
   }
   const uniqueCategories = Array.from(uniqueCategoriesSet).filter(c => c.toLowerCase().includes(categorySearch.toLowerCase()));
   const uniqueSubCategories = Array.from(uniqueSubCategoriesSet);
+  const uniqueSubSubCategories = Array.from(uniqueSubSubCategoriesSet);
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "fornecedores", label: t("suppliers") },
@@ -1127,6 +1162,9 @@ export default function App() {
             setCategoryRules={setCategoryRules}
             uniqueCategories={uniqueCategories}
             uniqueSubCategories={uniqueSubCategories}
+            uniqueSubSubCategories={uniqueSubSubCategories}
+            parentSubcat={parentSubcat}
+            setParentSubcat={setParentSubcat}
             convertedPreviewData={convertedPreviewData}
             saveConfigToStorage={saveConfigToStorage}
             t={t}
