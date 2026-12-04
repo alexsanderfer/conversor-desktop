@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule } from "./types";
+import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule, ConversionMode } from "./types";
 import { TRANSLATIONS } from "./i18n";
 import { MappingModal, ChangelogModal } from "./components/Modals";
 import { SettingsTab } from "./components/SettingsTab";
@@ -34,6 +34,8 @@ export default function App() {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [excludeUnavailable, setExcludeUnavailable] = useState(false);
   const [conversionResult, setConversionResult] = useState<string | null>(null);
+  const [conversionMode, setConversionMode] = useState<ConversionMode>("all");
+  const [showConversionDialog, setShowConversionDialog] = useState(false);
 
   // Mapear Campos Modal State
   const [isMappingModalOpen, setIsMappingModalOpen] = useState(false);
@@ -574,85 +576,97 @@ export default function App() {
     const cleanBrand = (brandSource || "").trim().toLowerCase();
     const fullHierarchy = `${cleanCat} > ${cleanSub}`.trim();
 
-    for (const br of brandRules) {
-      const rBrand = br.brand.trim().toLowerCase();
-      const rCat = br.category.trim().toLowerCase();
-      const rSub = br.subcategory.trim().toLowerCase();
+    if (conversionMode === "marcas" || conversionMode === "all") {
+      for (const br of brandRules) {
+        const rBrand = br.brand.trim().toLowerCase();
+        const rCat = br.category.trim().toLowerCase();
+        const rSub = br.subcategory.trim().toLowerCase();
 
-      if (rBrand && rBrand !== cleanBrand) continue;
-      if (rCat && rCat !== cleanCat) continue;
-      if (rSub && rSub !== cleanSub && !cleanSub.includes(rSub)) continue;
+        if (rBrand && rBrand !== cleanBrand) continue;
+        if (rCat && rCat !== cleanCat) continue;
+        if (rSub && rSub !== cleanSub && !cleanSub.includes(rSub)) continue;
 
-      if (br.parent_category) {
-        return `${br.parent_category},${br.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
+        if (br.parent_category) {
+          return `${br.parent_category},${br.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
+        }
       }
+      if (conversionMode === "marcas") return rawSub ? `${rawCat},${rawCat}/${rawSub}` : rawCat;
     }
 
-    for (const hr of highlightRules) {
-      const kw = hr.keyword.trim().toLowerCase();
-      if (kw && (cleanName.includes(kw) || cleanCat.includes(kw) || cleanSub.includes(kw))) {
-        return `${hr.parent_category},${hr.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
+    if (conversionMode === "destaques" || conversionMode === "all") {
+      for (const hr of highlightRules) {
+        const kw = hr.keyword.trim().toLowerCase();
+        if (kw && (cleanName.includes(kw) || cleanCat.includes(kw) || cleanSub.includes(kw))) {
+          return `${hr.parent_category},${hr.parent_category}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
+        }
       }
+      if (conversionMode === "destaques") return rawSub ? `${rawCat},${rawCat}/${rawSub}` : rawCat;
     }
 
-    for (const rule of massiveRules) {
-      const parent = rule.parent_category;
-      const sources = rule.source_categories || [];
-      for (const src of sources) {
-        const normSrc = src.trim().toLowerCase();
-        if (fullHierarchy === normSrc || fullHierarchy.startsWith(normSrc + " > ") || cleanCat === normSrc) {
-          if (rule.mapping_mode === 1) {
-            return `${parent},${parent}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
-          } else {
-            return `${parent}${rawSub ? '/' + rawSub : ''}`;
+    if (conversionMode === "categorias_m" || conversionMode === "all") {
+      for (const rule of massiveRules) {
+        const parent = rule.parent_category;
+        const sources = rule.source_categories || [];
+        for (const src of sources) {
+          const normSrc = src.trim().toLowerCase();
+          if (fullHierarchy === normSrc || fullHierarchy.startsWith(normSrc + " > ") || cleanCat === normSrc) {
+            if (rule.mapping_mode === 1) {
+              return `${parent},${parent}/${rawCat}${rawSub ? '/' + rawSub : ''}`;
+            } else {
+              return `${parent}${rawSub ? '/' + rawSub : ''}`;
+            }
           }
         }
       }
+      if (conversionMode === "categorias_m") return rawSub ? `${rawCat},${rawCat}/${rawSub}` : rawCat;
     }
 
-    for (const rule of categoryRules) {
-      const matchType = rule.match(/^(M[1234]): \[(.*?)\] -> \[(.*?)\]/);
-      if (matchType) {
-        const mode = matchType[1];
-        const targetKey = matchType[2].trim().toLowerCase();
-        const parentName = matchType[3].trim();
+    if (conversionMode === "categorias_i" || conversionMode === "all") {
+      for (const rule of categoryRules) {
+        const matchType = rule.match(/^(M[1234]): \[(.*?)\] -> \[(.*?)\]/);
+        if (matchType) {
+          const mode = matchType[1];
+          const targetKey = matchType[2].trim().toLowerCase();
+          const parentName = matchType[3].trim();
 
-        if (mode === "M1" && cleanCat === targetKey) {
-          const parts = [parentName, rawCat];
-          if (rawSub) parts.push(rawSub);
-          const paths = [];
-          for (let i = 1; i <= parts.length; i++) {
-            paths.push(parts.slice(0, i).join("/"));
+          if (mode === "M1" && cleanCat === targetKey) {
+            const parts = [parentName, rawCat];
+            if (rawSub) parts.push(rawSub);
+            const paths = [];
+            for (let i = 1; i <= parts.length; i++) {
+              paths.push(parts.slice(0, i).join("/"));
+            }
+            return paths.join(",");
+          } else if (mode === "M2" && cleanCat === targetKey) {
+            const parts = [parentName];
+            if (rawSub) parts.push(rawSub);
+            const paths = [];
+            for (let i = 1; i <= parts.length; i++) {
+              paths.push(parts.slice(0, i).join("/"));
+            }
+            return paths.join(",");
+          } else if (mode === "M3" && cleanSub === targetKey) {
+            const parts = [parentName, rawSub];
+            const paths = [];
+            for (let i = 1; i <= parts.length; i++) {
+              paths.push(parts.slice(0, i).join("/"));
+            }
+            return paths.join(",");
+          } else if (mode === "M4" && (cleanSubSub === targetKey || cleanSub === targetKey || cleanName.includes(targetKey))) {
+            const parts = parentName.includes(">")
+              ? parentName.split(">").map(s => s.trim())
+              : [parentName];
+            const subSubVal = rawSubSub || rawSub || targetKey;
+            if (subSubVal) parts.push(subSubVal);
+            const paths = [];
+            for (let i = 1; i <= parts.length; i++) {
+              paths.push(parts.slice(0, i).join("/"));
+            }
+            return paths.join(",");
           }
-          return paths.join(",");
-        } else if (mode === "M2" && cleanCat === targetKey) {
-          const parts = [parentName];
-          if (rawSub) parts.push(rawSub);
-          const paths = [];
-          for (let i = 1; i <= parts.length; i++) {
-            paths.push(parts.slice(0, i).join("/"));
-          }
-          return paths.join(",");
-        } else if (mode === "M3" && cleanSub === targetKey) {
-          const parts = [parentName, rawSub];
-          const paths = [];
-          for (let i = 1; i <= parts.length; i++) {
-            paths.push(parts.slice(0, i).join("/"));
-          }
-          return paths.join(",");
-        } else if (mode === "M4" && (cleanSubSub === targetKey || cleanSub === targetKey)) {
-          const parts = parentName.includes(">")
-            ? parentName.split(">").map(s => s.trim())
-            : [parentName];
-          const subSubVal = rawSubSub || rawSub;
-          if (subSubVal) parts.push(subSubVal);
-          const paths = [];
-          for (let i = 1; i <= parts.length; i++) {
-            paths.push(parts.slice(0, i).join("/"));
-          }
-          return paths.join(",");
         }
       }
+      if (conversionMode === "categorias_i") return rawSub ? `${rawCat},${rawCat}/${rawSub}` : rawCat;
     }
 
     if (rawSub) {
@@ -774,7 +788,7 @@ export default function App() {
         total_rows: previewData.total_rows
       });
     }
-  }, [categoryRules, massiveRules, highlightRules, brandRules, previewData, activeProfile, profitEstimated, discountPct, vatRate, vatRegime, calcSequence, fieldMappings]);
+  }, [categoryRules, massiveRules, highlightRules, brandRules, previewData, activeProfile, profitEstimated, discountPct, vatRate, vatRegime, calcSequence, fieldMappings, conversionMode]);
 
   function parseCsvLine(line: string, delim: string = ";"): string[] {
     const result: string[] = [];
@@ -829,24 +843,31 @@ export default function App() {
     }
   }
 
-  async function handleConvert() {
+  function handleConvert() {
     if (!filePath && !previewData) {
       alert("Selecione um ficheiro CSV de entrada.");
       return;
     }
+    setShowConversionDialog(true);
+  }
+
+  async function executeConversionWithMode(selectedMode: ConversionMode) {
+    setShowConversionDialog(false);
+    setConversionMode(selectedMode);
     try {
       const res = await safeInvoke<{ rows_written: number; output_path: string }>("convert_csv_file", {
         config: {
           input_path: filePath,
           exclude_unavailable: excludeUnavailable,
           filter_mapped_only: false,
+          mode: selectedMode,
         },
         discount: parseFloat(discountPct) || 15.0,
         vatRegime: vatRegime,
         sequence: calcSequence
       });
       if (res) {
-        setConversionResult(`Conversão concluída! ${res.rows_written} linhas gravadas em: ${res.output_path}`);
+        setConversionResult(`Conversão (${selectedMode}) concluída! ${res.rows_written} linhas gravadas em: ${res.output_path}`);
       } else if (convertedPreviewData) {
         let csvContent = "\uFEFFSKU;Permalink;Name;Description;Meta Title;Meta Description;Width;Length;Height;Brand;Barcode;Categories;Images;Digital;Featured;Status;Weight;Cost per item;Compare at price;Price;Stock;Stock Unlimited;Stock Notification;Stock Threshold\n";
         convertedPreviewData.rows.forEach(r => {
@@ -856,11 +877,11 @@ export default function App() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.setAttribute("href", url);
-        link.setAttribute("download", "jumpseller_convertido.csv");
+        link.setAttribute("download", `jumpseller_convertido_${selectedMode}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        setConversionResult(`Conversão concluída com sucesso! Ficheiro 'jumpseller_convertido.csv' transferido para o seu computador.`);
+        setConversionResult(`Conversão (${selectedMode}) concluída com sucesso! Ficheiro 'jumpseller_convertido_${selectedMode}.csv' transferido para o seu computador.`);
       } else {
         setConversionResult(`Nenhum dado para converter. Carregue um CSV primeiro.`);
       }
@@ -1005,6 +1026,107 @@ export default function App() {
         }}
         t={t}
       />
+
+      {showConversionDialog && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-white text-[#1E293B] border border-[#CBD5E1] rounded-xl shadow-2xl p-6 max-w-md w-full space-y-4">
+            <h3 className="text-sm font-bold text-[#1E3A8A]">Selecionar Modo de Conversão</h3>
+            <p className="text-xs text-[#64748B]">
+              Escolha quais regras aplicar na conversão do ficheiro CSV:
+            </p>
+            <div className="space-y-2 py-2 text-xs">
+              <label className="flex items-center space-x-2.5 p-2 rounded hover:bg-[#F8FAFC] cursor-pointer border border-transparent hover:border-gray-200">
+                <input
+                  type="radio"
+                  name="conversionMode"
+                  value="all"
+                  checked={conversionMode === "all"}
+                  onChange={() => setConversionMode("all")}
+                  className="text-[#2563EB]"
+                />
+                <div>
+                  <span className="font-bold block">Todos os Mapeamentos (Completo)</span>
+                  <span className="text-[11px] text-[#64748B]">Aplica Marcas, Destaques, Categorias Massivas e Categorias Individuais</span>
+                </div>
+              </label>
+
+              <label className="flex items-center space-x-2.5 p-2 rounded hover:bg-[#F8FAFC] cursor-pointer border border-transparent hover:border-gray-200">
+                <input
+                  type="radio"
+                  name="conversionMode"
+                  value="categorias_i"
+                  checked={conversionMode === "categorias_i"}
+                  onChange={() => setConversionMode("categorias_i")}
+                  className="text-[#2563EB]"
+                />
+                <div>
+                  <span className="font-bold block">Apenas Categorias Individuais (Categorias I - M1/M2/M3/M4)</span>
+                  <span className="text-[11px] text-[#64748B]">Aplica regras M1, M2, M3 e M4</span>
+                </div>
+              </label>
+
+              <label className="flex items-center space-x-2.5 p-2 rounded hover:bg-[#F8FAFC] cursor-pointer border border-transparent hover:border-gray-200">
+                <input
+                  type="radio"
+                  name="conversionMode"
+                  value="categorias_m"
+                  checked={conversionMode === "categorias_m"}
+                  onChange={() => setConversionMode("categorias_m")}
+                  className="text-[#2563EB]"
+                />
+                <div>
+                  <span className="font-bold block">Apenas Categorias Massivas (Categorias M)</span>
+                  <span className="text-[11px] text-[#64748B]">Aplica regras de agrupamento massivo</span>
+                </div>
+              </label>
+
+              <label className="flex items-center space-x-2.5 p-2 rounded hover:bg-[#F8FAFC] cursor-pointer border border-transparent hover:border-gray-200">
+                <input
+                  type="radio"
+                  name="conversionMode"
+                  value="destaques"
+                  checked={conversionMode === "destaques"}
+                  onChange={() => setConversionMode("destaques")}
+                  className="text-[#2563EB]"
+                />
+                <div>
+                  <span className="font-bold block">Apenas Destaques</span>
+                  <span className="text-[11px] text-[#64748B]">Aplica regras baseadas em palavras-chave</span>
+                </div>
+              </label>
+
+              <label className="flex items-center space-x-2.5 p-2 rounded hover:bg-[#F8FAFC] cursor-pointer border border-transparent hover:border-gray-200">
+                <input
+                  type="radio"
+                  name="conversionMode"
+                  value="marcas"
+                  checked={conversionMode === "marcas"}
+                  onChange={() => setConversionMode("marcas")}
+                  className="text-[#2563EB]"
+                />
+                <div>
+                  <span className="font-bold block">Apenas Marcas</span>
+                  <span className="text-[11px] text-[#64748B]">Aplica regras baseadas em marcas</span>
+                </div>
+              </label>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setShowConversionDialog(false)}
+                className="flex-1 bg-white hover:bg-gray-100 text-[#1E293B] border border-[#CBD5E1] py-2 rounded text-xs font-semibold transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => executeConversionWithMode(conversionMode)}
+                className="flex-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white py-2 rounded text-xs font-bold transition shadow-md cursor-pointer"
+              >
+                Iniciar Conversão
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Top Header / Profile Bar */}
       <header className="bg-white border-b border-[#CBD5E1] px-6 py-2.5 flex items-center justify-between shadow-xs shrink-0">
