@@ -33,8 +33,6 @@ export const ProfitTaxesTab: React.FC<ProfitTaxesTabProps> = ({
   setVatRate,
   discountPct,
   setDiscountPct,
-  obtainedProfit,
-  setObtainedProfit,
   vatRegime,
   setVatRegime,
   calcSequence,
@@ -78,12 +76,12 @@ export const ProfitTaxesTab: React.FC<ProfitTaxesTabProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#64748B]">Lucro obtido %:</label>
+              <label className="text-xs font-semibold text-[#64748B]">Lucro obtido % (Automático):</label>
               <input
                 type="text"
-                value={obtainedProfit}
-                onChange={(e) => setObtainedProfit(e.target.value)}
-                className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs text-center font-bold font-mono"
+                readOnly
+                value={Math.max(0, (parseFloat(profitEstimated) || 0) - (parseFloat(discountPct) || 0)).toFixed(1)}
+                className="w-full bg-slate-100 border border-[#CBD5E1] rounded px-3 py-1.5 text-xs text-center font-bold font-mono text-emerald-700 cursor-not-allowed"
               />
             </div>
           </div>
