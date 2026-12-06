@@ -114,25 +114,29 @@ export const CategoriesITab: React.FC<CategoriesITabProps> = ({
               Adicionar Categoria Pai
             </button>
           </div>
-          <div className="flex flex-wrap gap-2 pt-1 max-h-36 overflow-y-auto">
-            {parentCategories.map((pc) => (
-              <span
-                key={pc}
-                className="inline-flex items-center gap-2 bg-white border border-[#CBD5E1] px-3 py-1 rounded text-xs font-medium text-[#1E293B] shadow-2xs"
-              >
-                {pc}
-                <button
-                  onClick={() => {
-                    const updated = parentCategories.filter((c) => c !== pc);
-                    setParentCategories(updated);
-                    localStorage.setItem("conversor_parent_categories", JSON.stringify(updated));
-                  }}
-                  className="text-red-500 hover:text-red-700 font-bold ml-1 cursor-pointer"
+          <div className="flex flex-col gap-1.5 pt-1 max-h-36 overflow-y-auto">
+            {parentCategories.length > 0 ? (
+              parentCategories.map((pc) => (
+                <div
+                  key={pc}
+                  className="flex items-center justify-between bg-white border border-[#CBD5E1] px-3 py-1.5 rounded text-xs text-[#1E293B] shadow-2xs select-text"
                 >
-                  ×
-                </button>
-              </span>
-            ))}
+                  <span className="font-medium select-text">{pc}</span>
+                  <button
+                    onClick={() => {
+                      const updated = parentCategories.filter((c) => c !== pc);
+                      setParentCategories(updated);
+                      localStorage.setItem("conversor_parent_categories", JSON.stringify(updated));
+                    }}
+                    className="text-red-500 hover:text-red-700 font-bold ml-1 cursor-pointer shrink-0"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+            ) : (
+              <span className="text-[#64748B] italic text-xs py-1">Nenhuma categoria pai criada.</span>
+            )}
           </div>
         </div>
 
@@ -184,45 +188,39 @@ export const CategoriesITab: React.FC<CategoriesITabProps> = ({
               </button>
             </div>
 
-            <div className="border border-[#CBD5E1] rounded bg-white h-24 overflow-y-auto p-2">
-              {selectedParentForSubcat
-                ? parentSubcat[selectedParentForSubcat]?.length > 0
-                  ? parentSubcat[selectedParentForSubcat]!.map((sub) => (
-                      <div
-                        key={sub}
-                        className="flex items-center justify-between p-1 hover:bg-[#F8FAFC] rounded border border-transparent hover:border-gray-200"
+            <div className="border border-[#CBD5E1] rounded bg-white h-28 overflow-y-auto p-2 space-y-1">
+              {Object.keys(parentSubcat).length > 0 ? (
+                Object.entries(parentSubcat).flatMap(([parent, subcats]) =>
+                  (subcats || []).map((sub) => (
+                    <div
+                      key={`${parent}-${sub}`}
+                      className="flex items-center justify-between p-1.5 hover:bg-[#F8FAFC] rounded border border-transparent hover:border-gray-200 select-text"
+                    >
+                      <span className="text-xs text-[#1E293B] font-mono select-text">
+                        {parent} &gt; {sub}
+                      </span>
+                      <button
+                        onClick={() => {
+                          const updatedList = (parentSubcat[parent] || []).filter((s) => s !== sub);
+                          const updated = {
+                            ...parentSubcat,
+                            [parent]: updatedList,
+                          };
+                          setParentSubcat(updated);
+                          localStorage.setItem("conversor_parent_subcats", JSON.stringify(updated));
+                        }}
+                        className="text-red-500 hover:text-red-700 text-xs font-bold px-2 cursor-pointer shrink-0"
                       >
-                        <span className="text-xs text-[#1E293B] font-mono">
-                          {selectedParentForSubcat} &gt; {sub}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const updatedList = parentSubcat[
-                              selectedParentForSubcat
-                            ]!.filter((s) => s !== sub);
-                            const updated = {
-                              ...parentSubcat,
-                              [selectedParentForSubcat]: updatedList,
-                            };
-                            setParentSubcat(updated);
-                            localStorage.setItem("conversor_parent_subcats", JSON.stringify(updated));
-                          }}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold px-2 cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))
-                  : (
-                    <span className="text-[#64748B] italic text-xs p-2 block">
-                      Nenhuma subcategoria pai criada para esta categoria.
-                    </span>
-                  )
-                : (
-                  <span className="text-[#64748B] italic text-xs p-2 block">
-                    Selecione uma categoria pai acima para ver suas subcategorias.
-                  </span>
-                )}
+                        ×
+                      </button>
+                    </div>
+                  ))
+                )
+              ) : (
+                <span className="text-[#64748B] italic text-xs p-2 block">
+                  Nenhuma subcategoria pai criada.
+                </span>
+              )}
             </div>
           </div>
         </div>
